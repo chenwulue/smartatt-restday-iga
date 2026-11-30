@@ -1,0 +1,9 @@
+name = "smartatt-restday"
+compatibility_date = "2026-11-30"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "MARKS_DB"
+database_name = "smartatt-restday"
+database_id = "1d6ac42b-cb3f-450d-811b-3e6d08cad2e0"
+migrations_dir = "migrations"

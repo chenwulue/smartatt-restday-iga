@@ -2,7 +2,7 @@
 
 一个单页考勤查询工具：查询周末、法定节假日等非工作日的打卡记录，统计内勤工时，并跨设备同步调休标记。
 
-项目使用原生 HTML / CSS / JavaScript，无需前端框架。考勤数据来自云之家，节假日数据来自 Timor API，调休标记存储使用火山引擎 IGA Pages Data SDK，不再依赖 Supabase。
+项目使用原生 HTML / CSS / JavaScript，无需前端框架。考勤数据来自云之家，节假日数据来自 Timor API，调休标记通过 **Cloudflare Pages Functions + D1** 同步，不依赖 Supabase 或 IGA。
 
 ## 功能
 
@@ -10,7 +10,7 @@
 - 自动识别周末、法定节假日和调休工作日。
 - 展示最早 / 最晚内勤时间、内勤工时及非工作日打卡天数。
 - 支持待处理、已调休、三倍工资分组。
-- 调休标记通过 IGA Pages 云端跨设备同步。
+- 调休标记通过 Cloudflare D1 跨设备同步。
 - 桌面表格与手机卡片自适应布局，支持深色模式。
 - 请求超时、重复查询防护、空状态和错误提示。
 
@@ -18,95 +18,101 @@
 
 ```text
 .
-├── index.html               # 单页应用
-├── api/
-│   └── marks.js             # IGA Pages Function：身份校验和标记同步
+├── index.html                         # 单页应用
+├── functions/
+│   └── api/
+│       └── marks.js                   # Pages Function：身份校验和标记同步
+├── migrations/
+│   └── 0001_create_attendance_marks.sql
 ├── public/
 │   └── favicon.svg
 ├── scripts/
-│   └── build.mjs            # 生成 dist 静态产物
-├── iga.json                 # IGA Pages 构建配置
+│   └── build.mjs                      # 生成 dist 静态产物
+├── wrangler.toml                      # Cloudflare 项目与 D1 配置
 ├── package.json
 └── package-lock.json
 ```
 
-`dist/` 是构建产物；部署时使用 `iga.json` 中配置的 `npm run build` 和 `dist` 即可，不需要把本地产物提交到 Git。
+`dist/` 是静态构建产物，`functions/` 由 Cloudflare Pages 自动识别并部署，不需要复制进 `dist/`。
 
 ## 本地开发
 
-要求 Node.js 20 或更高版本。
+要求 Node.js **22.12 或更高版本**。
+
+### 仅查看页面
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Vite 默认监听 `http://localhost:5173`。这个命令只启动前端页面；`/api/marks` 需要 IGA Pages 的 Functions 和 Data SDK 运行环境。要完整验证云端标记同步，请使用下面的 IGA 本地开发命令。
+Vite 默认监听 `http://localhost:5173`。这个模式只启动前端页面，`/api/marks` 需要 Cloudflare Functions 运行环境。
 
-### 使用 IGA Pages 本地环境
-
-```bash
-npm install -g @iga-pages/cli
-iga login
-iga pages dev
-```
-
-按终端提示打开本地地址。首次运行需要登录火山引擎账号，并关联或创建一个 Pages 项目。`.iga/` 保存本机的项目关联信息，已被 `.gitignore` 排除。
-
-## 部署到 IGA Pages
-
-### 方式一：CLI 部署
+### 完整本地验证
 
 ```bash
 npm ci
-iga login
-iga pages deploy
+npm run build
+npm run db:migrate
+npm run preview
 ```
 
-如果当前目录还没有关联 Pages 项目，CLI 会引导创建并关联项目。已有项目可执行：
+打开 `http://localhost:8788`。本地 D1 数据保存在 `.wrangler/` 中，该目录已被 Git 忽略。标记接口仍会真实调用云之家验证 ticket，因此需要有效 ticket 才能测试同步成功流程。
 
-```bash
-iga pages link
-iga pages deploy
-```
+## 部署到 Cloudflare
 
-查看构建日志：
+Cloudflare Pages 默认提供长期的 `*.pages.dev` 地址，不需要购买域名或服务器。小团队使用免费版通常即可。
 
-```bash
-iga pages deploy --logs
-```
+### 方式一：从 GitHub 导入（推荐）
 
-部署成功后可查看预览地址：
-
-```bash
-iga pages preview
-```
-
-### 方式二：从 GitHub 导入
-
-1. 将本仓库导入火山引擎 IGA Pages。
-2. 选择默认分支 `main`。
-3. 使用仓库中的 `iga.json`，或确认以下配置：
-   - 安装命令：`npm ci --registry=https://registry.npmjs.org/`
+1. 将本仓库推送到 GitHub。
+2. 登录 Cloudflare 控制台，进入 **Workers & Pages → Create → Pages → Import an existing Git repository**。
+3. 选择仓库，并使用以下构建配置：
    - 构建命令：`npm run build`
    - 输出目录：`dist`
-4. 创建部署并等待构建完成。
+4. 在 Cloudflare 的 **Storage & Databases → D1** 中创建数据库，名称填写 `smartatt-restday`。
+5. 创建数据库后，将生成的数据库 ID 填入 `wrangler.toml` 的 `database_id`。
+6. 在本机执行远程数据库迁移：
 
-`@iga-pages/data` 使用官方 npm 源安装；如果构建环境访问官方源不稳定，需要先调整构建环境的网络配置，不建议把依赖或密钥打包进仓库。
+   ```bash
+   npx wrangler login
+   npx wrangler d1 migrations apply MARKS_DB --remote
+   ```
+
+7. 在 Pages 项目的 **Settings → Bindings** 中确认存在 D1 绑定：
+   - Variable name：`MARKS_DB`
+   - D1 database：刚创建的 `smartatt-restday`
+8. 重新部署项目。以后向 `main` 推送代码会自动构建部署。
+
+### 方式二：CLI 部署
+
+```bash
+npm ci
+npx wrangler login
+npx wrangler d1 create smartatt-restday
+```
+
+将命令输出的数据库 ID 填入 `wrangler.toml`，然后执行：
+
+```bash
+npx wrangler d1 migrations apply MARKS_DB --remote
+npm run build
+npm run deploy
+```
+
+首次部署按提示创建 Pages 项目。CLI 部署适合验证；后续自动部署建议使用 GitHub 导入方式。
 
 ### 自定义域名
 
-IGA Pages 默认生成的 `*.preview.iga-pages.com` 地址有访问期限和校验限制，不适合作为长期分享入口。正式使用请在 Pages 项目设置中绑定自定义域名并配置 HTTPS。中国大陆加速区域要求域名已完成 ICP 备案。
-
-参考：[设置 Pages 项目](https://docs.volcengine.com/docs/station-wide-acceleration/configure-iga-pages-project?lang=zh) · [自定义域名教程](https://docs.volcengine.com/docs/station-wide-acceleration/iga-pages-custom-domain-tutorial?lang=zh)
+`*.pages.dev` 可以直接用于正式分享，自定义域名不是必需的。以后在 Pages 项目的 **Custom domains** 中绑定自己的域名即可。
 
 ## 考勤 ticket 接入
 
 页面支持以下两种传参方式：
 
 ```text
-https://your-domain.example/?ticket=APPURLWITHTICKET...
-https://your-domain.example/#ticket=APPURLWITHTICKET...
+https://your-project.pages.dev/?ticket=APPURLWITHTICKET...
+https://your-project.pages.dev/#ticket=APPURLWITHTICKET...
 ```
 
 推荐使用 URL fragment（`#ticket=...`），因为 fragment 不会发送给页面服务器，可减少 ticket 进入访问日志和 Referer 的机会。支持查询参数是为了兼容已有链接。
@@ -114,7 +120,7 @@ https://your-domain.example/#ticket=APPURLWITHTICKET...
 示例：
 
 ```js
-const baseUrl = 'https://your-domain.example/';
+const baseUrl = 'https://your-project.pages.dev/';
 window.location.replace(`${baseUrl}#ticket=${encodeURIComponent(ticket)}`);
 ```
 
@@ -124,13 +130,13 @@ window.location.replace(`${baseUrl}#ticket=${encodeURIComponent(ticket)}`);
 
 - 浏览器使用 `Authorization: Bearer <ticket>` 调用 `/api/marks`。
 - 服务端重新向云之家验证 ticket，并从返回记录中取得用户 `oid`。
-- Data SDK 查询和写入都按 `{ kind, userId }` 隔离，不信任浏览器传入的用户 ID。
+- D1 查询和写入都按 `user_id` 隔离，不信任浏览器传入的用户 ID。
 - ticket 不会写入 localStorage，也不会保存到同步记录。
 - 标记记录结构为：
 
 ```js
 {
-  kind: 'attendance-mark-v1',
+  id: '服务端生成的 UUID',
   userId: '由服务端验证后获得',
   markDate: '2026-09-27',
   marked: true,
@@ -138,9 +144,12 @@ window.location.replace(`${baseUrl}#ticket=${encodeURIComponent(ticket)}`);
 }
 ```
 
+D1 表中的字段使用下划线命名：`user_id`、`mark_date`、`updated_at`，并对 `(user_id, mark_date)` 建立唯一约束。
+
 - 单次查询范围最多 180 天。
 - 身份校验结果只在函数实例内缓存 5 分钟，用于减少重复验证。
 - 函数返回 `Cache-Control: no-store`，错误信息不暴露内部凭证。
+- 原有 IGA 中的标记不会自动迁移到 D1；切换后从新的 Cloudflare 数据库读写。
 
 **注意：** 页面和云之家 API 使用浏览器跨域请求，依赖对方允许当前部署域名访问。更换域名后，需要确认云之家接口的跨域策略；如遇 CORS 错误，应通过服务端代理考勤请求，而不是关闭浏览器安全限制。
 
@@ -152,18 +161,24 @@ window.location.replace(`${baseUrl}#ticket=${encodeURIComponent(ticket)}`);
 
 ### 考勤记录能查看，但调休标记无法同步
 
-检查 `/api/marks` 是否由 IGA Pages Function 正常部署，以及 Data SDK 是否在运行时可访问。仅部署 `dist` 中的静态文件不会包含 `api/marks.js`。
+依次检查：
 
-### 构建时找不到 `@iga-pages/data`
+1. `functions/api/marks.js` 是否随 Pages 项目一起部署。
+2. Pages 项目是否绑定了名为 `MARKS_DB` 的 D1 数据库。
+3. 是否已执行远程迁移：`npx wrangler d1 migrations apply MARKS_DB --remote`。
+4. 浏览器 `/api/marks` 响应是否包含 `sync_unavailable`。
 
-确认使用 `npm ci` 和仓库中的 `.npmrc` / `iga.json`。不要切换到缺少该包的第三方镜像源。
+### 提示 `invalid_ticket`
 
-### 默认预览链接过期
+确认 ticket 未过期、链接带有正确的 `start` / `end` 参数，并且考勤接口返回了当前用户的 `oid`。页面重新查询或更换日期范围后会重新验证 ticket。
 
-预览链接不是永久生产地址。请绑定自定义域名，或在分享前重新生成有效的预览访问凭证。
+### 本地执行 `npm run preview` 报错
+
+确认 Node.js 版本不低于 22.12，并且已经执行 `npm run build` 和 `npm run db:migrate`。
 
 ## 参考文档
 
-- [IGA Pages CLI](https://docs.volcengine.com/docs/station-wide-acceleration/iga-pages-cli-guide?lang=zh)
-- [IGA Pages Functions](https://docs.volcengine.com/docs/station-wide-acceleration/iga-pages-functions?lang=zh)
-- [IGA Pages Data SDK](https://docs.volcengine.com/docs/station-wide-acceleration/iga-pages-data-sdk-reference?lang=zh)
+- [Cloudflare Pages Functions](https://developers.cloudflare.com/pages/functions/)
+- [Cloudflare D1](https://developers.cloudflare.com/d1/)
+- [Wrangler D1 命令](https://developers.cloudflare.com/workers/wrangler/commands/#d1)
+- [Cloudflare Pages 构建配置](https://developers.cloudflare.com/pages/configuration/build-configuration/)

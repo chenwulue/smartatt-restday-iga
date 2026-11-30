@@ -6,15 +6,17 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "node scripts/build.mjs",
-    "preview": "vite preview --host 0.0.0.0"
-  },
-  "dependencies": {
-    "@iga-pages/data": "1.0.1"
+    "db:migrate": "wrangler d1 migrations apply MARKS_DB --local",
+    "preview": "wrangler pages dev dist --local --port 8788",
+    "deploy": "wrangler pages deploy dist"
   },
   "devDependencies": {
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "wrangler": "4.169.1"
   },
   "allowScripts": {
-    "esbuild@0.25.12": true
+    "esbuild@0.25.12": true,
+    "workerd@1.20261127.1": true,
+    "esbuild@0.28.2": true
   }
 }
