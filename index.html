@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f7f8">
+  <meta name="description" content="查询周末和法定节假日的打卡记录，并跨设备同步调休标记。">
+  <title>非工作日打卡记录</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f7f8;
+      --surface: #ffffff;
+      --surface-soft: #f6f9fa;
+      --text: #17323d;
+      --muted: #667f89;
+      --faint: #8ba0a8;
+      --line: #dfeaed;
+      --primary: #176b87;
+      --primary-hover: #115b73;
+      --primary-soft: #e3f3f7;
+      --accent: #9ce7f2;
+      --success: #167451;
+      --success-soft: #e6f5ee;
+      --warning: #93600b;
+      --warning-soft: #fff5dd;
+      --danger: #b6403c;
+      --danger-soft: #fff0ee;
+      --shadow: 0 12px 36px rgba(29, 71, 83, .07);
+      --radius: 18px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #0e1a20;
+        --surface: #15262e;
+        --surface-soft: #1b3039;
+        --text: #e5f0f3;
+        --muted: #9fb5bd;
+        --faint: #78929d;
+        --line: #29414b;
+        --primary: #74c9df;
+        --primary-hover: #9cddeb;
+        --primary-soft: #193a45;
+        --accent: #9ce7f2;
+        --success: #82d6b2;
+        --success-soft: #183a30;
+        --warning: #ecc478;
+        --warning-soft: #382e1c;
+        --danger: #f2a29d;
+        --danger-soft: #402725;
+        --shadow: 0 12px 36px rgba(0, 0, 0, .16);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      outline-offset: 3px;
+    }
+    .shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 30px; }
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--primary); font-size: 12px; font-weight: 750; letter-spacing: .13em; }
+    .eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 2px; background: var(--primary); }
+    h1 { margin: 8px 0 8px; font-size: clamp(27px, 4vw, 38px); line-height: 1.2; letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 15px; }
+    .share-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 9px 16px; margin-top: 8px; flex: none;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+      color: var(--text); cursor: pointer; box-shadow: 0 3px 10px rgba(29, 71, 83, .04);
+    }
+    .share-button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .share-button:disabled { opacity: .45; cursor: not-allowed; }
+    .share-button svg { width: 17px; height: 17px; }
+    .query-card {
+      padding: 24px; background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 22px;
+    }
+    .query-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+    .section-title { margin: 0; font-size: 16px; font-weight: 720; }
+    .privacy-note { color: var(--faint); font-size: 12px; }
+    .query-controls { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+    .field { display: grid; gap: 7px; flex: 1; min-width: 155px; max-width: 220px; }
+    .field label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    .field input {
+      width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line);
+      border-radius: 10px; background: var(--surface-soft); color: var(--text);
+    }
+    .range-separator { color: var(--faint); padding-bottom: 10px; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-width: 126px; height: 44px; padding: 0 20px; border: 0; border-radius: 10px;
+      background: var(--primary); color: var(--bg); font-weight: 700; cursor: pointer;
+    }
+    .primary-button:hover:not(:disabled) { background: var(--primary-hover); }
+    .primary-button:disabled { opacity: .65; cursor: wait; }
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid currentColor; border-top-color: transparent;
+      border-radius: 50%; animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+    .preset-label { color: var(--faint); font-size: 12px; margin-right: 3px; }
+    .preset {
+      min-height: 32px; padding: 4px 13px; border: 1px solid var(--line); border-radius: 999px;
+      background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .preset:hover, .preset.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .status {
+      display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 14px 17px;
+      margin-bottom: 18px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); color: var(--muted); font-size: 14px;
+    }
+    .status.error { color: var(--danger); background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 20%, transparent); }
+    .status.success { color: var(--success); background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 20%, transparent); }
+    .status[hidden] { display: none; }
+    #results[hidden] { display: none; }
+    .sync-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 15px; margin-bottom: 14px; border-radius: 11px;
+      background: var(--primary-soft); color: var(--primary); font-size: 13px;
+    }
+    .sync-banner.warning { background: var(--warning-soft); color: var(--warning); }
+    .sync-banner button {
+      flex: none; padding: 4px 10px; border: 1px solid currentColor; border-radius: 7px;
+      background: transparent; color: inherit; cursor: pointer; font-size: 12px;
+    }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+    .stat { padding: 17px 19px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-value { margin-top: 3px; font-size: 28px; font-weight: 760; line-height: 1.25; font-variant-numeric: tabular-nums; }
+    .stat-value small { margin-left: 4px; color: var(--faint); font-size: 12px; font-weight: 500; }
+    .stat.pending .stat-value { color: var(--primary); }
+    .stat.done .stat-value { color: var(--success); }
+    .stat.triple .stat-value { color: var(--danger); }
+    .result-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; color: var(--muted); font-size: 12px; }
+    .holiday-warning { padding: 10px 14px; margin-bottom: 14px; border-radius: 10px; background: var(--warning-soft); color: var(--warning); font-size: 13px; }
+    .holiday-warning[hidden] { display: none; }
+    .group { margin-bottom: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+    .group-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+    .group-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; }
+    .group-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .group.done .group-dot { background: var(--success); }
+    .group.triple .group-dot { background: var(--danger); }
+    .group-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 14px 22px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { background: var(--surface-soft); color: var(--muted); font-size: 12px; font-weight: 650; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--surface-soft); }
+    .date-cell { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .weekday { margin-left: 7px; color: var(--faint); font-size: 12px; font-weight: 450; }
+    .tag { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 5px; background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 650; vertical-align: 1px; }
+    .tag.triple { background: var(--danger-soft); color: var(--danger); }
+    .time { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+    .empty-value { color: var(--faint); }
+    .mark-button {
+      min-width: 74px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line);
+      border-radius: 8px; background: var(--surface); color: var(--primary); font-size: 12px; cursor: pointer;
+    }
+    .mark-button:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+    .mark-button.done { border-color: transparent; background: var(--success-soft); color: var(--success); }
+    .mark-button:disabled { opacity: .5; cursor: wait; }
+    .mobile-list { display: none; }
+    .empty-state { padding: 48px 24px; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; color: var(--muted); }
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--text); font-size: 16px; }
+    .footer { padding: 22px 0 0; text-align: center; color: var(--faint); font-size: 12px; }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 1080px); padding-top: 24px; }
+      .page-header { gap: 12px; margin-bottom: 20px; }
+      .share-button { width: 42px; padding: 0; }
+      .share-button span { display: none; }
+      .query-card { padding: 18px; }
+      .query-top { margin-bottom: 15px; }
+      .privacy-note { display: none; }
+      .query-controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 9px; }
+      .field { min-width: 0; max-width: none; }
+      .field input { padding: 0 8px; font-size: 14px; }
+      .range-separator { padding-bottom: 10px; }
+      .primary-button { grid-column: 1 / -1; width: 100%; margin-top: 3px; }
+      .stats { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .stat { padding: 13px 15px; }
+      .stat-value { font-size: 25px; }
+      .table-wrap { display: none; }
+      .mobile-list { display: block; }
+      .group-heading { padding: 15px 17px; }
+      .mobile-item { padding: 16px 17px; border-bottom: 1px solid var(--line); }
+      .mobile-item:last-child { border-bottom: 0; }
+      .mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+      .mobile-times { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+      .mobile-cell { padding: 9px 11px; border-radius: 9px; background: var(--surface-soft); }
+      .mobile-label { color: var(--faint); font-size: 11px; }
+      .mobile-value { margin-top: 2px; font-size: 16px; font-weight: 700; }
+      .mobile-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+      .result-meta { align-items: flex-start; flex-direction: column; gap: 3px; }
+    }
+    @media (max-width: 390px) {
+      .shell { width: calc(100% - 20px); }
+      .query-card { padding: 15px; }
+      .field input { font-size: 13px; }
+      .preset { padding-inline: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">REST DAY ATTENDANCE</div>
+        <h1>非工作日打卡记录</h1>
+        <p class="subtitle">周末、法定节假日，一次看清；调休状态跨设备同步。</p>
+      </div>
+      <button class="share-button" id="shareButton" type="button" aria-label="复制分享链接" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></svg>
+        <span>复制分享链接</span>
+      </button>
+    </header>
+
+    <section class="query-card" aria-labelledby="queryTitle">
+      <div class="query-top">
+        <h2 class="section-title" id="queryTitle">查询范围</h2>
+        <span class="privacy-note">链接包含考勤凭证，请仅分享给信任的人</span>
+      </div>
+      <div class="query-controls">
+        <div class="field">
+          <label for="startDate">开始日期</label>
+          <input id="startDate" type="date">
+        </div>
+        <span class="range-separator" aria-hidden="true">至</span>
+        <div class="field">
+          <label for="endDate">结束日期</label>
+          <input id="endDate" type="date">
+        </div>
+        <button class="primary-button" id="queryButton" type="button">查询记录</button>
+      </div>
+      <div class="presets" aria-label="快捷日期范围">
+        <span class="preset-label">快捷选择</span>
+        <button class="preset" type="button" data-preset="month">本月</button>
+        <button class="preset" type="button" data-preset="two">近 2 个月</button>
+        <button class="preset" type="button" data-preset="three">近 3 个月</button>
+        <button class="preset active" type="button" data-preset="180">近 180 天</button>
+      </div>
+    </section>
+
+    <div class="status" id="statusMessage" role="status" aria-live="polite">正在准备查询…</div>
+
+    <section id="results" hidden aria-label="查询结果">
+      <div class="sync-banner" id="syncBanner" role="status" aria-live="polite">
+        <span id="syncText">正在同步调休标记…</span>
+        <button id="retrySyncButton" type="button" hidden>重新同步</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">非工作日打卡</div><div class="stat-value"><span id="totalCount">0</span><small>天</small></div></div>
+        <div class="stat pending"><div class="stat-label">待处理</div><div class="stat-value"><span id="pendingCount">0</span><small>天</small></div></div>
+        <div class="stat done"><div class="stat-label">已调休</div><div class="stat-value"><span id="doneCount">0</span><small>天</small></div></div>
+        <div class="stat triple"><div class="stat-label">三倍工资</div><div class="stat-value"><span id="tripleCount">0</span><small>天</small></div></div>
+      </div>
+      <div class="result-meta">
+        <span id="rangeText"></span>
+        <span id="holidayStatus"></span>
+      </div>
+      <div class="holiday-warning" id="holidayWarning" hidden></div>
+      <div id="groups"></div>
+    </section>
+
+    <footer class="footer">考勤数据来自云之家 · 调休标记通过 IGA Pages 云端同步</footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const ATTENDANCE_API = 'https://yunzhijia.com/gateway/smartatt-core/statistics/personList?lappName=attendance';
+      const HOLIDAY_API = 'https://timor.tech/api/holiday/year/';
+      const PAGE_SIZE = 100;
+      const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const USER_ID = /^[A-Za-z0-9_-]{1,128}$/;
+      const params = new URLSearchParams(location.search);
+      const hashParams = new URLSearchParams(location.hash.slice(1));
+      const ticket = params.get('ticket') || hashParams.get('ticket') || '';
+      const $ = id => document.getElementById(id);
+      const holidayCache = new Map();
+      const holidayLoaded = new Map();
+      let rows = [];
+      let marks = Object.create(null);
+      let userId = '';
+      let queryRange = null;
+      let queryController = null;
+      let pendingDates = new Set();
+      let currentFailures = [];
+
+      function localDateString(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      }
+      function parseDate(value) {
+        const [year, month, day] = value.split('-').map(Number);
+        return new Date(year, month - 1, day);
+      }
+      function shiftDate(date, amount) {
+        const result = new Date(date);
+        result.setDate(result.getDate() + amount);
+        return result;
+      }
+      function dateKey(date) {
+        return date.toISOString().slice(0, 10);
+      }
+      function setStatus(message, type = '') {
+        $('statusMessage').textContent = message;
+        $('statusMessage').className = `status${type ? ` ${type}` : ''}`;
+        $('statusMessage').hidden = false;
+      }
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+      }
+      async function fetchJson(url, options = {}, timeout = 20000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        const abort = () => controller.abort();
+        options.signal?.addEventListener('abort', abort, { once: true });
+        if (options.signal?.aborted) controller.abort();
+        try {
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          if (!response.ok) {
+            const error = new Error(`HTTP_${response.status}`);
+            error.status = response.status;
+            throw error;
+          }
+          return await response.json();
+        } finally {
+          clearTimeout(timer);
+          options.signal?.removeEventListener('abort', abort);
+        }
+      }
+
+      function setPreset(name) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        let start;
+        if (name === 'month') start = new Date(today.getFullYear(), today.getMonth(), 1);
+        else if (name === 'two') start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+        else if (name === 'three') start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+        else start = shiftDate(today, -179);
+        $('startDate').value = localDateString(start);
+        $('endDate').value = localDateString(today);
+        document.querySelectorAll('.preset').forEach(button => button.classList.toggle('active', button.dataset.preset === name));
+      }
+
+      async function loadHoliday(year) {
+        if (holidayCache.has(year)) return;
+        try {
+          const data = await fetchJson(`${HOLIDAY_API}${year}/`, {}, 7000);
+          const days = Object.create(null);
+          if (Number(data.code) === 0 && data.holiday) {
+            for (const [key, value] of Object.entries(data.holiday)) {
+              days[key] = { name: value.name || '', holiday: value.holiday !== false, wage: Number(value.wage) || 1 };
+            }
+            holidayLoaded.set(year, true);
+          } else {
+            holidayLoaded.set(year, false);
+          }
+          holidayCache.set(year, days);
+        } catch {
+          holidayCache.set(year, Object.create(null));
+          holidayLoaded.set(year, false);
+        }
+      }
+
+      function dayType(value) {
+        const date = parseDate(value);
+        const year = String(date.getFullYear());
+        const key = value.slice(5);
+        const holiday = holidayCache.get(year)?.[key];
+        if (holiday && holiday.holiday) {
+          const triple = holiday.wage >= 3;
+          return { work: false, label: holiday.name || '法定节假日', tag: triple ? 'triple' : 'holiday', triple };
+        }
+        if (holiday && !holiday.holiday) return { work: true, label: `${holiday.name || '调休'}（调休）`, tag: 'normal', triple: false };
+        const weekend = date.getDay() === 0 || date.getDay() === 6;
+        return { work: !weekend, label: weekend ? '周末' : '工作日', tag: weekend ? 'weekend' : 'normal', triple: false };
+      }
+
+      async function fetchAttendancePage(start, end, page, signal) {
+        const data = await fetchJson(`${ATTENDANCE_API}&ticket=${encodeURIComponent(ticket)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json;charset=UTF-8', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            statisticsId: '', groupIds: [], id: '', page, limit: PAGE_SIZE,
+            pageType: page === 1 ? 'FIRST' : 'NEXT', startDay: start, endDay: end,
+            longNumbers: [], withQuit: false, statisticsType: 1, prefixType: 1,
+            dayStatistics: false, resultType: 9, dailyResultType: 0, dayType: 0,
+          }),
+          signal,
+        });
+        if (!data || data.success === false || (data.errorCode != null && Number(data.errorCode) !== 200)) {
+          if (Number(data?.errorCode) === 401 || Number(data?.errorCode) === 403) throw new Error('考勤凭证无效或已过期，请重新获取链接。');
+          throw new Error('考勤服务暂时无法返回数据，请稍后重试。');
+        }
+        const result = data.data || {};
+        return { list: Array.isArray(result.list) ? result.list : [], totalPage: Math.max(1, Math.min(100, Number(result.totalPage) || 1)) };
+      }
+
+      async function loadMarks() {
+        if (!userId || !queryRange) return false;
+        $('syncBanner').className = 'sync-banner';
+        $('syncText').textContent = '正在同步调休标记…';
+        $('retrySyncButton').hidden = true;
+        try {
+          const data = await fetchJson(`/api/marks?start=${queryRange.start}&end=${queryRange.end}`, { headers: { Authorization: `Bearer ${ticket}` } }, 20000);
+          if (!data || !data.marks || typeof data.marks !== 'object') throw new Error('invalid_response');
+          const nextMarks = Object.create(null);
+          for (const [date, value] of Object.entries(data.marks)) {
+            if (value && typeof value.marked === 'boolean') nextMarks[date] = value.marked;
+          }
+          marks = nextMarks;
+          renderResults();
+          $('syncText').textContent = '调休标记已从云端同步';
+          $('syncBanner').className = 'sync-banner';
+          return true;
+        } catch (error) {
+          $('syncText').textContent = error.status === 401 ? '考勤凭证无效或已过期，调休同步不可用。' : '调休标记暂时无法同步，考勤记录仍可查看。';
+          $('syncBanner').className = 'sync-banner warning';
+          $('retrySyncButton').hidden = false;
+          return false;
+        }
+      }
+
+      async function toggleMark(date) {
+        if (!userId || pendingDates.has(date) || rows.some(row => row.date === date && row.type.triple)) return;
+        const nextMarked = !marks[date];
+        pendingDates.add(date);
+        renderResults();
+        try {
+          const data = await fetchJson(`/api/marks?start=${queryRange.start}&end=${queryRange.end}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ticket}` },
+            body: JSON.stringify({ date, marked: nextMarked }),
+          }, 15000);
+          if (!data || data.date !== date || data.marked !== nextMarked) throw new Error('invalid_response');
+          marks[date] = nextMarked;
+          $('syncText').textContent = nextMarked ? `已同步 ${date} 的调休标记` : `已取消 ${date} 的调休标记`;
+          $('syncBanner').className = 'sync-banner';
+          $('retrySyncButton').hidden = true;
+        } catch (error) {
+          $('syncText').textContent = error.status === 401 ? '考勤凭证无效或已过期，状态未更改。' : error.message === 'invalid_response' ? '同步失败，状态未更改，请重试。' : '同步结果未确认，请重新同步核对后再操作。';
+          $('syncBanner').className = 'sync-banner warning';
+          $('retrySyncButton').hidden = false;
+        } finally {
+          pendingDates.delete(date);
+          renderResults();
+        }
+      }
+
+      function typeTag(type) {
+        if (type.triple) return '<span class="tag triple">三倍</span>';
+        if (type.tag === 'holiday') return '<span class="tag">法定</span>';
+        return '<span class="tag">周末</span>';
+      }
+      function timeValue(value) {
+        return value ? escapeHtml(value) : '<span class="empty-value">—</span>';
+      }
+      function markButton(row, interactive) {
+        if (!interactive) return '<span class="empty-value">无需标记</span>';
+        const done = Boolean(marks[row.date]);
+        const pending = pendingDates.has(row.date);
+        return `<button class="mark-button${done ? ' done' : ''}" type="button" data-mark="${escapeHtml(row.date)}" aria-pressed="${done}" ${pending ? 'disabled' : ''}>${pending ? '同步中' : done ? '已调休' : '调休'}</button>`;
+      }
+      function groupHtml(key, title, list, interactive) {
+        if (!list.length) return '';
+        const desktopRows = list.map(row => `<tr>
+          <td class="date-cell">${escapeHtml(row.date)}<span class="weekday">${escapeHtml(row.weekday)}</span>${typeTag(row.type)}</td>
+          <td class="time">${timeValue(row.earliest)}</td>
+          <td class="time">${timeValue(row.latest)}</td>
+          <td>${escapeHtml(row.workDur || '—')}</td>
+          <td>${markButton(row, interactive)}</td>
+        </tr>`).join('');
+        const mobileItems = list.map(row => `<article class="mobile-item">
+          <div class="mobile-top"><div class="date-cell">${escapeHtml(row.date)}<span class="weekday">${escapeHtml(row.weekday)}</span>${typeTag(row.type)}</div>${markButton(row, interactive)}</div>
+          <div class="mobile-times">
+            <div class="mobile-cell"><div class="mobile-label">最早内勤</div><div class="mobile-value time">${timeValue(row.earliest)}</div></div>
+            <div class="mobile-cell"><div class="mobile-label">最晚内勤</div><div class="mobile-value time">${timeValue(row.latest)}</div></div>
+          </div>
+          <div class="mobile-bottom"><span class="mobile-label">内勤工时</span><strong>${escapeHtml(row.workDur || '—')}</strong></div>
+        </article>`).join('');
+        return `<section class="group ${key}">
+          <div class="group-heading"><h3 class="group-title"><span class="group-dot"></span>${title}</h3><span class="group-count">${list.length} 条记录</span></div>
+          <div class="table-wrap"><table><thead><tr><th>日期</th><th>最早内勤</th><th>最晚内勤</th><th>内勤工时</th><th>状态</th></tr></thead><tbody>${desktopRows}</tbody></table></div>
+          <div class="mobile-list">${mobileItems}</div>
+        </section>`;
+      }
+
+      function renderResults() {
+        const pending = [], done = [], triple = [];
+        for (const row of rows) {
+          if (row.type.triple) triple.push(row);
+          else if (marks[row.date]) done.push(row);
+          else pending.push(row);
+        }
+        for (const list of [pending, done, triple]) list.sort((a, b) => b.date.localeCompare(a.date));
+        $('totalCount').textContent = rows.length;
+        $('pendingCount').textContent = pending.length;
+        $('doneCount').textContent = done.length;
+        $('tripleCount').textContent = triple.length;
+        $('groups').innerHTML = rows.length
+          ? groupHtml('pending', '待处理', pending, true) + groupHtml('done', '已调休', done, true) + groupHtml('triple', '三倍工资', triple, false)
+          : '<div class="empty-state"><strong>没有找到非工作日打卡记录</strong>当前范围内没有周末或法定节假日的有效内勤打卡。</div>';
+      }
+
+      async function doQuery() {
+        if (!ticket) {
+          setStatus('链接中缺少 ticket 参数，请使用完整的考勤查询链接。', 'error');
+          $('shareButton').disabled = true;
+          return;
+        }
+        const start = $('startDate').value;
+        const end = $('endDate').value;
+        if (!start || !end) return setStatus('请选择开始日期和结束日期。', 'error');
+        if (start > end) return setStatus('开始日期不能晚于结束日期。', 'error');
+        const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
+        if (days > 180) return setStatus(`查询范围不能超过 180 天，当前为 ${days} 天。`, 'error');
+        queryController?.abort();
+        const controller = new AbortController();
+        queryController = controller;
+        $('queryButton').disabled = true;
+        $('queryButton').innerHTML = '<span class="spinner" aria-hidden="true"></span>查询中';
+        setStatus('正在加载节假日并查询考勤记录…');
+        $('results').hidden = true;
+        try {
+          const startDate = parseDate(start);
+          const endDate = parseDate(end);
+          const years = [];
+          for (let year = startDate.getFullYear(); year <= endDate.getFullYear(); year += 1) years.push(year);
+          await Promise.all(years.map(loadHoliday));
+          currentFailures = years.filter(year => !holidayLoaded.get(year));
+          const nonWorking = new Map();
+          const endKey = new Date(Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()));
+          for (const cursor = new Date(Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())); cursor <= endKey; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+            const key = dateKey(cursor);
+            const type = dayType(key);
+            if (!type.work) nonWorking.set(key, { ...type, weekday: WEEKDAYS[cursor.getUTCDay()] });
+          }
+          const records = [];
+          let page = 1;
+          let totalPage = 1;
+          while (page <= totalPage) {
+            setStatus(`正在查询考勤记录（第 ${page} 页）…`);
+            const result = await fetchAttendancePage(start, end, page, controller.signal);
+            records.push(...result.list);
+            totalPage = result.totalPage;
+            page += 1;
+          }
+          const identity = records.find(record => typeof record.oid === 'string' && USER_ID.test(record.oid))?.oid || '';
+          const nextRows = [];
+          const seen = new Set();
+          for (const record of records) {
+            if (identity && record.oid !== identity) continue;
+            const date = String(record.date || '').slice(0, 10);
+            if (!nonWorking.has(date) || seen.has(date)) continue;
+            const hasClock = Number(record.clockInCount) > 0 || Boolean(record.earliestInnerClockIn) || Boolean(record.earliestOuterClockIn);
+            if (!hasClock) continue;
+            seen.add(date);
+            nextRows.push({
+              date,
+              weekday: nonWorking.get(date).weekday,
+              type: nonWorking.get(date),
+              earliest: record.earliestInnerClockIn || '',
+              latest: record.latestInnerClockIn || '',
+              workDur: record.innerWorkDurationDesc || record.workDurationDesc || '',
+            });
+          }
+          nextRows.sort((a, b) => a.date.localeCompare(b.date));
+          rows = nextRows;
+          userId = identity;
+          queryRange = { start, end };
+          marks = Object.create(null);
+          renderResults();
+          $('rangeText').textContent = `${start} 至 ${end} · 最多查询 180 天`;
+          $('holidayStatus').textContent = currentFailures.length ? '节假日数据不完整' : '节假日数据已接入';
+          $('holidayWarning').hidden = !currentFailures.length;
+          $('holidayWarning').textContent = `${currentFailures.join('、')} 年节假日数据加载失败，法定节假日可能遗漏，当前仅按周末判断。`;
+          $('results').hidden = false;
+          setStatus(`查询完成，共找到 ${rows.length} 条非工作日打卡记录。`, 'success');
+          if (identity) await loadMarks();
+          else {
+            $('syncText').textContent = '未获取到用户标识，调休同步暂不可用。';
+            $('syncBanner').className = 'sync-banner warning';
+            $('retrySyncButton').hidden = true;
+          }
+          renderResults();
+        } catch (error) {
+          if (error.name === 'AbortError' && controller.signal.aborted && queryController !== controller) return;
+          const message = error.name === 'AbortError' ? '查询超时，请检查网络后重试。' : error.message.startsWith('HTTP_') ? '考勤服务连接失败，请稍后重试。' : error.message;
+          setStatus(message, 'error');
+        } finally {
+          if (queryController === controller) {
+            queryController = null;
+            $('queryButton').disabled = false;
+            $('queryButton').textContent = '查询记录';
+          }
+        }
+      }
+
+      async function copyShareLink() {
+        if (!ticket) return;
+        const url = new URL(location.href);
+        url.searchParams.set('ticket', ticket);
+        url.hash = '';
+        try {
+          await navigator.clipboard.writeText(url.href);
+          setStatus('分享链接已复制。链接包含考勤凭证，请仅分享给信任的人。', 'success');
+        } catch {
+          setStatus('复制失败，请直接复制浏览器地址栏中的链接。', 'error');
+        }
+      }
+
+      $('queryButton').addEventListener('click', doQuery);
+      $('shareButton').addEventListener('click', copyShareLink);
+      $('retrySyncButton').addEventListener('click', loadMarks);
+      $('startDate').addEventListener('change', () => document.querySelectorAll('.preset').forEach(button => button.classList.remove('active')));
+      $('endDate').addEventListener('change', () => document.querySelectorAll('.preset').forEach(button => button.classList.remove('active')));
+      document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => { setPreset(button.dataset.preset); doQuery(); }));
+      $('groups').addEventListener('click', event => {
+        const button = event.target.closest('[data-mark]');
+        if (button) toggleMark(button.dataset.mark);
+      });
+
+      $('shareButton').disabled = !ticket;
+      setPreset('180');
+      if (ticket) doQuery();
+      else setStatus('链接中缺少 ticket 参数，请使用完整的考勤查询链接。', 'error');
+    })();
+  </script>
+</body>
+</html>

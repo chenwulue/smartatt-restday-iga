@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.iga/
+wechat-pages-data-sdk.txt
+.env
+.env.*
