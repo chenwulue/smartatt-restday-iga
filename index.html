@@ -169,11 +169,19 @@
     .status[hidden] { display: none; }
     #results[hidden] { display: none; }
     .sync-banner {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      display: flex; align-items: center; gap: 9px;
       padding: 11px 15px; margin-bottom: 14px; border-radius: 11px;
       background: var(--primary-soft); color: var(--primary); font-size: 13px;
     }
     .sync-banner.warning { background: var(--warning-soft); color: var(--warning); }
+    #syncText { flex: 1; }
+    .sync-source {
+      flex: none; padding: 2px 8px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+      border-radius: 999px; background: var(--surface); font-size: 11px; font-weight: 750;
+    }
+    .sync-source[hidden] { display: none; }
+    .sync-source.remote { color: var(--success); }
+    .sync-source.cache, .sync-source.local { color: var(--warning); }
     .sync-banner button {
       flex: none; padding: 4px 10px; border: 1px solid currentColor; border-radius: 7px;
       background: transparent; color: inherit; cursor: pointer; font-size: 12px;
@@ -189,6 +197,8 @@
     .result-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 12px; color: var(--muted); font-size: 12px; }
     .holiday-warning { padding: 10px 14px; margin-bottom: 14px; border-radius: 10px; background: var(--warning-soft); color: var(--warning); font-size: 13px; }
     .holiday-warning[hidden] { display: none; }
+    .holiday-source { padding: 2px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .holiday-source.cache, .holiday-source.cdn { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
     .group { margin-bottom: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
     .group-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
     .group-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; }
@@ -245,7 +255,6 @@
       .stat-value { margin-top: 2px; font-size: 23px; }
       .stat-value small { margin-left: 1px; font-size: 10px; }
       .result-meta { margin: 0 2px 9px; font-size: 11px; }
-      #holidayStatus { display: none; }
       .holiday-warning { font-size: 12px; }
       .group { margin-bottom: 12px; border-radius: 13px; box-shadow: none; }
       .group-heading { padding: 11px 14px; }
@@ -347,6 +356,7 @@
 
     <section id="results" hidden aria-label="查询结果">
       <div class="sync-banner" id="syncBanner" role="status" aria-live="polite">
+        <span class="sync-source" id="syncSource" hidden></span>
         <span id="syncText">正在同步调休标记…</span>
         <button id="retrySyncButton" type="button" hidden>重新同步</button>
       </div>
@@ -358,7 +368,7 @@
       </div>
       <div class="result-meta">
         <span id="rangeText"></span>
-        <span id="holidayStatus"></span>
+        <span class="holiday-source" id="holidayStatus" hidden></span>
       </div>
       <div class="holiday-warning" id="holidayWarning" hidden></div>
       <div id="groups"></div>
@@ -378,6 +388,7 @@
         'https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/{year}.json',
       ];
       const HOLIDAY_CACHE_PREFIX = 'restday-holidays-v2:';
+      const MARKS_CACHE_PREFIX = 'restday-marks-v1:';
       const PAGE_SIZE = 100;
       const MAX_QUERY_DAYS = 180;
       const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -392,6 +403,8 @@
       let legalUnknownYears = [];
       let rows = [];
       let marks = Object.create(null);
+      let pendingMarks = Object.create(null);
+      let marksSyncedAt = '';
       let userId = '';
       let queryRange = null;
       let queryController = null;
@@ -564,7 +577,9 @@
       }
       function saveHolidayCache(year, entry) {
         try {
-          localStorage.setItem(`${HOLIDAY_CACHE_PREFIX}${year}`, JSON.stringify({ year, days: entry.days, legalKnown: entry.legalKnown }));
+          localStorage.setItem(`${HOLIDAY_CACHE_PREFIX}${year}`, JSON.stringify({
+            year, days: entry.days, legalKnown: entry.legalKnown, source: entry.source || 'local',
+          }));
         } catch { /* 隐私模式或存储空间不足时忽略 */ }
       }
       function readHolidayCache(year) {
@@ -573,15 +588,21 @@
           if (!raw) return null;
           const data = JSON.parse(raw);
           if (Number(data?.year) !== year || !Array.isArray(data.days)) return null;
-          return { days: data.days.filter(isHolidayDay), legalKnown: data.legalKnown !== false };
+          return {
+            days: data.days.filter(isHolidayDay),
+            legalKnown: data.legalKnown !== false,
+            source: ['local', 'cache', 'cdn'].includes(data.source) ? data.source : 'cache',
+          };
         } catch {
           return null;
         }
       }
-      function rememberHoliday(year, entry) {
-        holidayYears.set(year, entry);
-        for (const day of entry.days) holidayByDate.set(day.date, day);
-        saveHolidayCache(year, entry);
+      function rememberHoliday(year, entry, source) {
+        const stored = { ...entry, source };
+        holidayYears.set(year, stored);
+        for (const day of stored.days) holidayByDate.set(day.date, day);
+        saveHolidayCache(year, stored);
+        return stored;
       }
 
       async function loadHoliday(year, signal) {
@@ -593,8 +614,7 @@
           const data = await fetchJson(`${HOLIDAY_LOCAL}${year}.json`, { signal }, 7000);
           if (Array.isArray(data?.days)) {
             const entry = normalizeHolidayDays(data, true);
-            rememberHoliday(year, entry);
-            return entry;
+            return rememberHoliday(year, entry, 'local');
           }
         } catch (error) {
           if (signal?.aborted) throw error;
@@ -603,8 +623,7 @@
         // 2. 上次成功加载的浏览器缓存，应对临时网络故障。
         const cached = readHolidayCache(year);
         if (cached) {
-          rememberHoliday(year, cached);
-          return cached;
+          return rememberHoliday(year, cached, 'cache');
         }
 
         // 3. 开源数据集 CDN，覆盖内置年份之外的年份。
@@ -616,8 +635,7 @@
                 .filter(day => day && /^\d{4}-\d{2}-\d{2}$/.test(String(day.date || '')) && typeof day.isOffDay === 'boolean')
                 .map(day => ({ date: day.date, name: String(day.name || ''), off: day.isOffDay, legal: false }));
               const entry = { days, legalKnown: false };
-              rememberHoliday(year, entry);
-              return entry;
+              return rememberHoliday(year, entry, 'cdn');
             }
           } catch (error) {
             if (signal?.aborted) throw error;
@@ -677,11 +695,95 @@
         return records;
       }
 
+      function formatSyncTime(iso) {
+        const time = Date.parse(iso);
+        return Number.isFinite(time) ? `（${new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 同步）` : '';
+      }
+      function setSyncState(source, text, warning = false) {
+        const label = $('syncSource');
+        label.className = `sync-source${source ? ` ${source}` : ''}`;
+        label.hidden = !source;
+        label.textContent = source === 'remote' ? '远程同步' : source === 'cache' ? '本地缓存' : source === 'local' ? '本地修改' : '';
+        $('syncText').textContent = text;
+        $('syncBanner').className = `sync-banner${warning ? ' warning' : ''}`;
+      }
+      function readMarksCache() {
+        try {
+          const raw = localStorage.getItem(`${MARKS_CACHE_PREFIX}${userId}`);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (!data || !data.marks || typeof data.marks !== 'object') return null;
+          const validMarks = Object.create(null);
+          for (const [date, value] of Object.entries(data.marks)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(date) && typeof value === 'boolean') validMarks[date] = value;
+          }
+          const validPending = Object.create(null);
+          if (data.pending && typeof data.pending === 'object') {
+            for (const [date, value] of Object.entries(data.pending)) {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(date) && typeof value === 'boolean') validPending[date] = value;
+            }
+          }
+          return { marks: validMarks, pending: validPending, syncedAt: typeof data.syncedAt === 'string' ? data.syncedAt : '' };
+        } catch {
+          return null;
+        }
+      }
+      function writeMarksCache() {
+        try {
+          const cutoff = localDateString(new Date(Date.now() - 400 * 86400000));
+          const savedMarks = Object.create(null);
+          for (const [date, value] of Object.entries(marks)) if (date >= cutoff) savedMarks[date] = value;
+          const savedPending = Object.create(null);
+          for (const [date, value] of Object.entries(pendingMarks)) if (date >= cutoff) savedPending[date] = value;
+          localStorage.setItem(`${MARKS_CACHE_PREFIX}${userId}`, JSON.stringify({ marks: savedMarks, pending: savedPending, syncedAt: marksSyncedAt }));
+        } catch { /* 隐私模式或空间不足时忽略 */ }
+      }
+
+      async function flushPendingMarks(range) {
+        const dates = Object.keys(pendingMarks);
+        if (!dates.length) return;
+        const chunks = splitDateRange(range.start, range.end);
+        for (const date of dates) {
+          const markRange = chunks.find(chunk => date >= chunk.start && date <= chunk.end);
+          if (!markRange) {
+            delete pendingMarks[date];
+            continue;
+          }
+          try {
+            const data = await fetchJson(`/api/marks?start=${markRange.start}&end=${markRange.end}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ticket}` },
+              body: JSON.stringify({ date, marked: pendingMarks[date] }),
+            }, 15000);
+            if (!data || data.date !== date || data.marked !== pendingMarks[date]) throw new Error('invalid_response');
+            delete pendingMarks[date];
+          } catch {
+            // 保留待同步项，下次同步或点击“重新同步”时重试。
+          }
+        }
+        writeMarksCache();
+        if (Object.keys(pendingMarks).length) {
+          setSyncState('local', '远程数据已同步，但部分本地修改尚未上传，请点击重新同步。', true);
+          $('retrySyncButton').hidden = false;
+        }
+      }
+
       async function loadMarks() {
         if (!userId || !queryRange) return false;
         const range = { ...queryRange };
-        $('syncBanner').className = 'sync-banner';
-        $('syncText').textContent = '正在同步调休标记…';
+        const cache = readMarksCache();
+        if (cache) {
+          marks = { ...cache.marks, ...cache.pending };
+          pendingMarks = { ...cache.pending };
+          marksSyncedAt = cache.syncedAt;
+          renderResults();
+          setSyncState('cache', `当前显示本地缓存${formatSyncTime(marksSyncedAt)}，正在后台同步…`);
+        } else {
+          marks = Object.create(null);
+          pendingMarks = Object.create(null);
+          renderResults();
+          setSyncState('', '正在同步调休标记…');
+        }
         $('retrySyncButton').hidden = true;
         try {
           const nextMarks = Object.create(null);
@@ -694,15 +796,17 @@
             }
           }
           if (queryRange?.start !== range.start || queryRange?.end !== range.end) return false;
-          marks = nextMarks;
+          marks = { ...nextMarks, ...pendingMarks };
+          marksSyncedAt = new Date().toISOString();
+          writeMarksCache();
           renderResults();
-          $('syncText').textContent = '调休标记已同步';
-          $('syncBanner').className = 'sync-banner';
+          setSyncState('remote', '当前显示远程同步数据');
+          await flushPendingMarks(range);
           return true;
         } catch (error) {
           if (queryRange?.start !== range.start || queryRange?.end !== range.end) return false;
-          $('syncText').textContent = error.status === 401 ? '考勤凭证已过期，调休同步不可用。' : '调休标记暂时无法同步，考勤记录仍可查看。';
-          $('syncBanner').className = 'sync-banner warning';
+          const message = error.status === 401 ? '考勤凭证已过期，调休同步不可用。' : '调休标记暂时无法同步，考勤记录仍可查看。';
+          setSyncState(cache ? 'cache' : '', cache ? `当前显示本地缓存${formatSyncTime(marksSyncedAt)}，${message}` : message, true);
           $('retrySyncButton').hidden = false;
           return false;
         }
@@ -713,8 +817,12 @@
         const markRange = splitDateRange(queryRange.start, queryRange.end).find(range => date >= range.start && date <= range.end);
         if (!markRange) return;
         const nextMarked = !marks[date];
+        marks[date] = nextMarked;
+        pendingMarks[date] = nextMarked;
+        writeMarksCache();
         pendingDates.add(date);
         renderResults();
+        setSyncState('local', '已保存到本地，正在同步…');
         try {
           const data = await fetchJson(`/api/marks?start=${markRange.start}&end=${markRange.end}`, {
             method: 'POST',
@@ -722,13 +830,11 @@
             body: JSON.stringify({ date, marked: nextMarked }),
           }, 15000);
           if (!data || data.date !== date || data.marked !== nextMarked) throw new Error('invalid_response');
-          marks[date] = nextMarked;
-          $('syncText').textContent = nextMarked ? `已同步 ${date} 的调休标记` : `已取消 ${date} 的调休标记`;
-          $('syncBanner').className = 'sync-banner';
-          $('retrySyncButton').hidden = true;
+          delete pendingMarks[date];
+          writeMarksCache();
+          setSyncState('remote', `已同步 ${date} 的调休标记`);
         } catch (error) {
-          $('syncText').textContent = error.status === 401 ? '考勤凭证无效或已过期，状态未更改。' : error.message === 'invalid_response' ? '同步失败，状态未更改，请重试。' : '同步结果未确认，请重新同步核对后再操作。';
-          $('syncBanner').className = 'sync-banner warning';
+          setSyncState('local', error.status === 401 ? '本地已保存，考勤凭证无效或已过期，请重新同步。' : '本地已保存，远程同步失败，请点击重新同步。', true);
           $('retrySyncButton').hidden = false;
         } finally {
           pendingDates.delete(date);
@@ -850,20 +956,34 @@
           rows = nextRows;
           userId = identity;
           queryRange = { start, end };
-          marks = Object.create(null);
+          const cachedMarks = readMarksCache();
+          if (cachedMarks) {
+            marks = { ...cachedMarks.marks, ...cachedMarks.pending };
+            pendingMarks = { ...cachedMarks.pending };
+            marksSyncedAt = cachedMarks.syncedAt;
+          } else {
+            marks = Object.create(null);
+            pendingMarks = Object.create(null);
+            marksSyncedAt = '';
+          }
           renderResults();
           $('rangeText').textContent = `${start} 至 ${end} · 共 ${days} 天`;
-          $('holidayStatus').textContent = '节假日数据已接入';
+          const holidaySources = new Set(years.map(year => holidayYears.get(year)?.source || 'local'));
+          const holidaySource = holidaySources.has('cdn') ? 'cdn' : holidaySources.has('cache') ? 'cache' : 'local';
+          const holidaySourceLabel = { local: '内置数据', cache: '本地缓存', cdn: '在线数据' }[holidaySource];
+          $('holidayStatus').className = `holiday-source ${holidaySource}`;
+          $('holidayStatus').textContent = `节假日：${holidaySourceLabel}`;
+          $('holidayStatus').hidden = false;
           $('holidayWarning').hidden = !legalUnknownYears.length;
           $('holidayWarning').textContent = legalUnknownYears.length
             ? `${legalUnknownYears.join('、')} 年使用在线节假日数据，三倍工资标记暂不可用；非工作日判断不受影响。`
             : '';
           $('results').hidden = false;
           setStatus(`查询完成，共找到 ${rows.length} 条非工作日打卡记录。`, 'success');
-          if (identity) await loadMarks();
+          // 不等待远程同步：缓存已渲染，查询按钮立即可用，同步在后台进行。
+          if (identity) loadMarks();
           else {
-            $('syncText').textContent = '未获取到用户标识，调休同步暂不可用。';
-            $('syncBanner').className = 'sync-banner warning';
+            setSyncState('', '未获取到用户标识，调休同步暂不可用。', true);
             $('retrySyncButton').hidden = true;
           }
           renderResults();
