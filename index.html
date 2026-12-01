@@ -186,6 +186,28 @@
       flex: none; padding: 4px 10px; border: 1px solid currentColor; border-radius: 7px;
       background: transparent; color: inherit; cursor: pointer; font-size: 12px;
     }
+    .summary-menu {
+      margin-bottom: 14px; overflow: hidden; border: 1px solid var(--line);
+      border-radius: 12px; background: var(--surface);
+    }
+    .summary-menu > summary {
+      display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px 15px;
+      list-style: none; cursor: pointer; color: var(--muted); font-size: 13px;
+    }
+    .summary-menu > summary::-webkit-details-marker { display: none; }
+    .summary-menu > summary:hover { color: var(--primary); }
+    .summary-title { flex: none; color: var(--text); font-weight: 700; }
+    .summary-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .sync-hint { flex: none; font-size: 12px; }
+    .sync-hint.warning { color: var(--danger); }
+    .summary-menu > summary svg { width: 16px; height: 16px; flex: none; color: var(--faint); transition: transform .2s ease; }
+    .summary-menu[open] > summary svg { transform: rotate(90deg); }
+    .summary-body { padding: 0 15px 15px; border-top: 1px solid var(--line); }
+    .summary-body .sync-banner { margin: 14px 0 10px; }
+    .summary-body .stats { margin-bottom: 14px; }
+    .summary-body .result-meta { margin: 0 2px 10px; }
+    .summary-body .holiday-warning { margin-bottom: 0; }
+    .records-hint { margin: 0 2px 10px; color: var(--muted); font-size: 12px; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
     .stat { padding: 17px 19px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
     .stat-label { color: var(--muted); font-size: 12px; }
@@ -249,6 +271,11 @@
       .status { min-height: 0; padding: 8px 2px; margin-bottom: 5px; border: 0; background: transparent; font-size: 12px; }
       .status.error, .status.success { padding: 10px 12px; border: 1px solid var(--line); }
       .sync-banner { padding: 9px 11px; margin-bottom: 10px; font-size: 12px; }
+      .summary-menu { margin-bottom: 10px; }
+      .summary-menu > summary { min-height: 40px; padding: 8px 12px; }
+      .summary-body { padding: 0 12px 12px; }
+      .summary-body .stats { padding: 0; border: 0; background: transparent; }
+      .records-hint { margin-bottom: 8px; font-size: 11px; }
       .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-bottom: 14px; padding: 11px 3px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
       .stat { min-width: 0; padding: 0 3px; border: 0; background: transparent; text-align: center; }
       .stat-label { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
@@ -355,22 +382,33 @@
     <div class="status" id="statusMessage" role="status" aria-live="polite">正在准备查询…</div>
 
     <section id="results" hidden aria-label="查询结果">
-      <div class="sync-banner" id="syncBanner" role="status" aria-live="polite">
-        <span class="sync-source" id="syncSource" hidden></span>
-        <span id="syncText">正在同步调休标记…</span>
-        <button id="retrySyncButton" type="button" hidden>重新同步</button>
-      </div>
-      <div class="stats">
-        <div class="stat"><div class="stat-label">非工作日打卡</div><div class="stat-value"><span id="totalCount">0</span><small>天</small></div></div>
-        <div class="stat pending"><div class="stat-label">待处理</div><div class="stat-value"><span id="pendingCount">0</span><small>天</small></div></div>
-        <div class="stat done"><div class="stat-label">已调休</div><div class="stat-value"><span id="doneCount">0</span><small>天</small></div></div>
-        <div class="stat triple"><div class="stat-label">三倍工资</div><div class="stat-value"><span id="tripleCount">0</span><small>天</small></div></div>
-      </div>
-      <div class="result-meta">
-        <span id="rangeText"></span>
-        <span class="holiday-source" id="holidayStatus" hidden></span>
-      </div>
-      <div class="holiday-warning" id="holidayWarning" hidden></div>
+      <details class="summary-menu" id="summaryMenu">
+        <summary>
+          <span class="summary-title">汇总</span>
+          <span class="summary-hint" id="summaryHint">共 0 天打卡</span>
+          <span class="sync-hint" id="syncHint">同步中</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </summary>
+        <div class="summary-body">
+          <div class="sync-banner" id="syncBanner" role="status" aria-live="polite">
+            <span class="sync-source" id="syncSource" hidden></span>
+            <span id="syncText">正在同步调休标记…</span>
+            <button id="retrySyncButton" type="button" hidden>重新同步</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">非工作日打卡</div><div class="stat-value"><span id="totalCount">0</span><small>天</small></div></div>
+            <div class="stat pending"><div class="stat-label">待处理</div><div class="stat-value"><span id="pendingCount">0</span><small>天</small></div></div>
+            <div class="stat done"><div class="stat-label">已调休</div><div class="stat-value"><span id="doneCount">0</span><small>天</small></div></div>
+            <div class="stat triple"><div class="stat-label">三倍工资</div><div class="stat-value"><span id="tripleCount">0</span><small>天</small></div></div>
+          </div>
+          <div class="result-meta">
+            <span id="rangeText"></span>
+            <span class="holiday-source" id="holidayStatus" hidden></span>
+          </div>
+          <div class="holiday-warning" id="holidayWarning" hidden></div>
+        </div>
+      </details>
+      <p class="records-hint">下面是你的加班记录，点「调休」可标记已调休。</p>
       <div id="groups"></div>
     </section>
 
@@ -706,6 +744,9 @@
         label.textContent = source === 'remote' ? '远程同步' : source === 'cache' ? '本地缓存' : source === 'local' ? '本地修改' : '';
         $('syncText').textContent = text;
         $('syncBanner').className = `sync-banner${warning ? ' warning' : ''}`;
+        const hint = $('syncHint');
+        hint.textContent = warning ? '同步异常' : source === 'remote' ? '已同步' : source === 'cache' ? '本地缓存' : source === 'local' ? '待同步' : '同步中';
+        hint.classList.toggle('warning', warning);
       }
       function readMarksCache() {
         try {
@@ -888,6 +929,9 @@
         $('pendingCount').textContent = pending.length;
         $('doneCount').textContent = done.length;
         $('tripleCount').textContent = triple.length;
+        $('summaryHint').textContent = rows.length
+          ? `共 ${rows.length} 天打卡 · 待处理 ${pending.length} 天`
+          : '暂无加班记录';
         $('groups').innerHTML = rows.length
           ? groupHtml('pending', '待处理', pending, true) + groupHtml('done', '已调休', done, true) + groupHtml('triple', '三倍工资', triple, false)
           : '<div class="empty-state"><strong>没有找到非工作日打卡记录</strong>当前范围内没有周末或法定节假日的有效内勤打卡。</div>';
