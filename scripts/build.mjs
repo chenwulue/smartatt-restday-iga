@@ -7,4 +7,4 @@ const output = path.join(root, 'dist');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(path.join(root, 'index.html'), path.join(output, 'index.html'));
-await cp(path.join(root, 'public', 'favicon.svg'), path.join(output, 'favicon.svg'));
+await cp(path.join(root, 'public'), output, { recursive: true });

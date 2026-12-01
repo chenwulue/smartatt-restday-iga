@@ -2,6 +2,7 @@ node_modules/
 dist/
 .iga/
 .wrangler/
+.workbuddy/
 .dev.vars
 wechat-pages-data-sdk.txt
 .env

@@ -70,39 +70,39 @@
       outline: 3px solid color-mix(in srgb, var(--primary) 35%, transparent);
       outline-offset: 3px;
     }
-    .shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 30px; }
-    .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
-    .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--primary); font-size: 12px; font-weight: 750; letter-spacing: .13em; }
-    .eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 2px; background: var(--primary); }
-    h1 { margin: 8px 0 8px; font-size: clamp(27px, 4vw, 38px); line-height: 1.2; letter-spacing: -.04em; }
-    .subtitle { margin: 0; color: var(--muted); font-size: 15px; }
+    .shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 36px 0 30px; }
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+    .eyebrow { color: var(--primary); font-size: 11px; font-weight: 750; letter-spacing: .13em; }
+    h1 { margin: 5px 0 5px; font-size: clamp(26px, 4vw, 34px); line-height: 1.2; letter-spacing: -.035em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
     .share-button {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      min-height: 42px; padding: 9px 16px; margin-top: 8px; flex: none;
+      min-height: 42px; padding: 9px 15px; flex: none;
       border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
-      color: var(--text); cursor: pointer; box-shadow: 0 3px 10px rgba(29, 71, 83, .04);
+      color: var(--muted); cursor: pointer;
     }
     .share-button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
     .share-button:disabled { opacity: .45; cursor: not-allowed; }
     .share-button svg { width: 17px; height: 17px; }
     .query-card {
-      padding: 24px; background: var(--surface); border: 1px solid var(--line);
-      border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 22px;
+      padding: 18px; background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px;
     }
-    .query-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
-    .section-title { margin: 0; font-size: 16px; font-weight: 720; }
-    .privacy-note { color: var(--faint); font-size: 12px; }
-    .query-controls { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-    .field { display: grid; gap: 7px; flex: 1; min-width: 155px; max-width: 220px; }
-    .field label { color: var(--muted); font-size: 12px; font-weight: 650; }
-    .field input {
-      width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line);
-      border-radius: 10px; background: var(--surface-soft); color: var(--text);
+    .query-controls { display: flex; gap: 10px; }
+    .range-trigger {
+      display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 50px; flex: 1;
+      padding: 7px 14px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface-soft); color: var(--text); text-align: left; cursor: pointer;
     }
-    .range-separator { color: var(--faint); padding-bottom: 10px; }
+    .range-trigger:hover { border-color: var(--primary); }
+    .range-trigger > svg { width: 19px; height: 19px; flex: none; color: var(--primary); }
+    .range-trigger .chevron { width: 16px; height: 16px; margin-left: auto; color: var(--faint); }
+    .range-copy { display: grid; gap: 1px; min-width: 0; }
+    .range-label { color: var(--muted); font-size: 11px; }
+    .range-value { overflow: hidden; font-size: 15px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .primary-button {
-      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-      min-width: 126px; height: 44px; padding: 0 20px; border: 0; border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-width: 96px; min-height: 50px; padding: 0 20px; border: 0; border-radius: 12px;
       background: var(--primary); color: var(--bg); font-weight: 700; cursor: pointer;
     }
     .primary-button:hover:not(:disabled) { background: var(--primary-hover); }
@@ -112,13 +112,53 @@
       border-radius: 50%; animation: spin .7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
-    .preset-label { color: var(--faint); font-size: 12px; margin-right: 3px; }
+    .presets { display: flex; gap: 8px; margin-top: 10px; }
     .preset {
-      min-height: 32px; padding: 4px 13px; border: 1px solid var(--line); border-radius: 999px;
-      background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+      min-height: 32px; padding: 4px 14px; border: 1px solid transparent; border-radius: 8px;
+      background: transparent; color: var(--muted); font-size: 13px; cursor: pointer;
     }
-    .preset:hover, .preset.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .preset:hover, .preset.active { background: var(--primary-soft); color: var(--primary); }
+    .preset.active { font-weight: 700; }
+    .date-dialog {
+      width: min(680px, calc(100% - 32px)); max-height: 90dvh; padding: 0; overflow: auto;
+      border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text);
+      box-shadow: 0 24px 80px rgba(10, 37, 47, .22);
+    }
+    .date-dialog::backdrop { background: rgba(8, 26, 33, .48); backdrop-filter: blur(3px); }
+    body.dialog-open { overflow: hidden; }
+    .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 14px; }
+    .dialog-header h2 { margin: 0; font-size: 18px; }
+    .dialog-header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .icon-button {
+      display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none;
+      padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .icon-button:hover:not(:disabled) { background: var(--surface-soft); color: var(--text); }
+    .icon-button:disabled { opacity: .25; cursor: not-allowed; }
+    .icon-button svg { width: 19px; height: 19px; }
+    .calendar-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 8px; }
+    .draft-summary { color: var(--muted); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .calendar-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 0 22px 20px; }
+    .calendar-month h3 { margin: 6px 0 12px; text-align: center; font-size: 14px; font-weight: 700; }
+    .calendar-weekdays, .calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .calendar-weekdays { margin-bottom: 4px; color: var(--faint); font-size: 11px; text-align: center; }
+    .calendar-weekdays span { padding: 5px 0; }
+    .calendar-day, .calendar-blank { width: 100%; aspect-ratio: 1; min-height: 34px; }
+    .calendar-day {
+      display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0;
+      background: transparent; color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer;
+    }
+    .calendar-day:hover:not(:disabled) { background: var(--primary-soft); border-radius: 50%; }
+    .calendar-day.in-range { background: var(--primary-soft); border-radius: 0; }
+    .calendar-day.range-start, .calendar-day.range-end { border-radius: 50%; background: var(--primary); color: var(--bg); font-weight: 750; }
+    .calendar-day.today:not(.range-start):not(.range-end) { box-shadow: inset 0 0 0 1px var(--primary); border-radius: 50%; }
+    .calendar-day:disabled { color: var(--faint); opacity: .35; cursor: not-allowed; }
+    .dialog-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 14px 22px; border-top: 1px solid var(--line); background: var(--surface);
+    }
+    .dialog-selection { color: var(--muted); font-size: 13px; }
+    .dialog-footer .primary-button { min-height: 42px; }
     .status {
       display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 14px 17px;
       margin-bottom: 18px; border: 1px solid var(--line); border-radius: 12px;
@@ -180,39 +220,69 @@
     .empty-state strong { display: block; margin-bottom: 5px; color: var(--text); font-size: 16px; }
     .footer { padding: 22px 0 0; text-align: center; color: var(--faint); font-size: 12px; }
     @media (max-width: 760px) {
-      .shell { width: min(100% - 28px, 1080px); padding-top: 24px; }
-      .page-header { gap: 12px; margin-bottom: 20px; }
-      .share-button { width: 42px; padding: 0; }
+      .shell { width: min(100% - 24px, 1080px); padding: 18px 0 22px; }
+      .page-header { gap: 12px; margin-bottom: 15px; }
+      .eyebrow { display: none; }
+      h1 { margin: 0 0 3px; font-size: 24px; }
+      .subtitle { font-size: 12px; }
+      .share-button { width: 40px; min-height: 40px; padding: 0; border-radius: 11px; }
       .share-button span { display: none; }
-      .query-card { padding: 18px; }
-      .query-top { margin-bottom: 15px; }
-      .privacy-note { display: none; }
-      .query-controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 9px; }
-      .field { min-width: 0; max-width: none; }
-      .field input { padding: 0 8px; font-size: 14px; }
-      .range-separator { padding-bottom: 10px; }
-      .primary-button { grid-column: 1 / -1; width: 100%; margin-top: 3px; }
-      .stats { grid-template-columns: repeat(2, 1fr); gap: 9px; }
-      .stat { padding: 13px 15px; }
-      .stat-value { font-size: 25px; }
+      .query-card { padding: 12px; border-radius: 14px; box-shadow: none; margin-bottom: 8px; }
+      .query-controls { gap: 8px; }
+      .range-trigger { min-height: 48px; padding: 6px 10px; gap: 9px; }
+      .range-trigger > svg { width: 17px; height: 17px; }
+      .range-trigger .chevron { display: none; }
+      .range-value { font-size: 14px; }
+      .primary-button { min-width: 72px; min-height: 48px; padding: 0 14px; }
+      .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .preset { min-height: 34px; padding: 4px 10px; background: var(--surface-soft); }
+      .status { min-height: 0; padding: 8px 2px; margin-bottom: 5px; border: 0; background: transparent; font-size: 12px; }
+      .status.error, .status.success { padding: 10px 12px; border: 1px solid var(--line); }
+      .sync-banner { padding: 9px 11px; margin-bottom: 10px; font-size: 12px; }
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-bottom: 14px; padding: 11px 3px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+      .stat { min-width: 0; padding: 0 3px; border: 0; background: transparent; text-align: center; }
+      .stat-label { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+      .stat-value { margin-top: 2px; font-size: 23px; }
+      .stat-value small { margin-left: 1px; font-size: 10px; }
+      .result-meta { margin: 0 2px 9px; font-size: 11px; }
+      #holidayStatus { display: none; }
+      .holiday-warning { font-size: 12px; }
+      .group { margin-bottom: 12px; border-radius: 13px; box-shadow: none; }
+      .group-heading { padding: 11px 14px; }
+      .group-title { font-size: 14px; }
       .table-wrap { display: none; }
       .mobile-list { display: block; }
-      .group-heading { padding: 15px 17px; }
-      .mobile-item { padding: 16px 17px; border-bottom: 1px solid var(--line); }
+      .mobile-item { padding: 12px 14px; border-bottom: 1px solid var(--line); }
       .mobile-item:last-child { border-bottom: 0; }
-      .mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
-      .mobile-times { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-      .mobile-cell { padding: 9px 11px; border-radius: 9px; background: var(--surface-soft); }
-      .mobile-label { color: var(--faint); font-size: 11px; }
-      .mobile-value { margin-top: 2px; font-size: 16px; font-weight: 700; }
-      .mobile-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-      .result-meta { align-items: flex-start; flex-direction: column; gap: 3px; }
+      .mobile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .mobile-top .date-cell { font-size: 14px; }
+      .mobile-top .weekday { margin-left: 5px; }
+      .mobile-top .tag { margin-left: 5px; }
+      .mobile-details { display: flex; align-items: center; gap: 8px; margin-top: 7px; color: var(--muted); font-size: 13px; }
+      .mobile-clock { color: var(--text); font-size: 15px; font-weight: 650; }
+      .mobile-duration { margin-left: auto; color: var(--faint); font-size: 11px; }
+      .mark-button { min-width: 62px; min-height: 32px; padding: 3px 10px; }
+      .empty-state { padding: 34px 18px; }
+      .footer { padding-top: 14px; font-size: 10px; }
+      .date-dialog {
+        width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0;
+        border-radius: 20px 20px 0 0; border-bottom: 0;
+      }
+      .dialog-header { padding: 18px 18px 10px; }
+      .calendar-toolbar { padding-inline: 10px; }
+      .calendar-months { grid-template-columns: 1fr; padding: 0 16px 16px; }
+      .calendar-month h3 { margin-bottom: 8px; }
+      .calendar-day, .calendar-blank { min-height: 42px; aspect-ratio: auto; }
+      .dialog-footer { position: sticky; bottom: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
     }
-    @media (max-width: 390px) {
-      .shell { width: calc(100% - 20px); }
-      .query-card { padding: 15px; }
-      .field input { font-size: 13px; }
-      .preset { padding-inline: 10px; }
+    @media (max-width: 370px) {
+      .shell { width: calc(100% - 18px); }
+      .query-card { padding: 10px; }
+      .range-trigger > svg { display: none; }
+      .range-value { font-size: 13px; }
+      .mobile-top .date-cell { font-size: 13px; }
+      .mobile-details { gap: 5px; }
+      .mobile-clock { font-size: 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -224,8 +294,8 @@
     <header class="page-header">
       <div>
         <div class="eyebrow">REST DAY ATTENDANCE</div>
-        <h1>非工作日打卡记录</h1>
-        <p class="subtitle">周末、法定节假日，一次看清；调休状态跨设备同步。</p>
+        <h1>非工作日打卡</h1>
+        <p class="subtitle">周末与法定节假日记录</p>
       </div>
       <button class="share-button" id="shareButton" type="button" aria-label="复制分享链接" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></svg>
@@ -233,31 +303,45 @@
       </button>
     </header>
 
-    <section class="query-card" aria-labelledby="queryTitle">
-      <div class="query-top">
-        <h2 class="section-title" id="queryTitle">查询范围</h2>
-        <span class="privacy-note">链接包含考勤凭证，请仅分享给信任的人</span>
-      </div>
+    <section class="query-card" aria-label="查询范围">
       <div class="query-controls">
-        <div class="field">
-          <label for="startDate">开始日期</label>
-          <input id="startDate" type="date">
-        </div>
-        <span class="range-separator" aria-hidden="true">至</span>
-        <div class="field">
-          <label for="endDate">结束日期</label>
-          <input id="endDate" type="date">
-        </div>
-        <button class="primary-button" id="queryButton" type="button">查询记录</button>
+        <button class="range-trigger" id="rangeButton" type="button" aria-haspopup="dialog" aria-controls="dateDialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span class="range-copy"><span class="range-label">查询范围</span><strong class="range-value" id="rangeValue"></strong></span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <input id="startDate" type="hidden">
+        <input id="endDate" type="hidden">
+        <button class="primary-button" id="queryButton" type="button">查询</button>
       </div>
       <div class="presets" aria-label="快捷日期范围">
-        <span class="preset-label">快捷选择</span>
-        <button class="preset" type="button" data-preset="month">本月</button>
-        <button class="preset" type="button" data-preset="two">近 2 个月</button>
-        <button class="preset" type="button" data-preset="three">近 3 个月</button>
-        <button class="preset active" type="button" data-preset="180">近 180 天</button>
+        <button class="preset active" type="button" data-preset="180" aria-pressed="true">近 180 天</button>
+        <button class="preset" type="button" data-preset="year" aria-pressed="false">今年</button>
       </div>
     </section>
+
+    <dialog class="date-dialog" id="dateDialog" aria-labelledby="dateDialogTitle">
+      <div class="dialog-header">
+        <div><h2 id="dateDialogTitle">选择日期范围</h2><p id="selectionHint">先选开始日期，再选结束日期</p></div>
+        <button class="icon-button" id="closeDialogButton" type="button" aria-label="关闭日期选择">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="calendar-toolbar">
+        <button class="icon-button" id="previousMonthButton" type="button" aria-label="上一月">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span class="draft-summary" id="draftSummary">选择起止日期</span>
+        <button class="icon-button" id="nextMonthButton" type="button" aria-label="下一月">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="calendar-months" id="calendarMonths"></div>
+      <div class="dialog-footer">
+        <span class="dialog-selection" id="dialogSelection">未选择</span>
+        <button class="primary-button" id="applyRangeButton" type="button" disabled>查询</button>
+      </div>
+    </dialog>
 
     <div class="status" id="statusMessage" role="status" aria-live="polite">正在准备查询…</div>
 
@@ -287,16 +371,25 @@
     (() => {
       'use strict';
       const ATTENDANCE_API = 'https://yunzhijia.com/gateway/smartatt-core/statistics/personList?lappName=attendance';
-      const HOLIDAY_API = 'https://timor.tech/api/holiday/year/';
+      const HOLIDAY_LOCAL = '/holidays/';
+      const HOLIDAY_CDNS = [
+        'https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json',
+        'https://fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json',
+        'https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/{year}.json',
+      ];
+      const HOLIDAY_CACHE_PREFIX = 'restday-holidays-v2:';
       const PAGE_SIZE = 100;
+      const MAX_QUERY_DAYS = 180;
       const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const CALENDAR_WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
       const USER_ID = /^[A-Za-z0-9_-]{1,128}$/;
       const params = new URLSearchParams(location.search);
       const hashParams = new URLSearchParams(location.hash.slice(1));
       const ticket = params.get('ticket') || hashParams.get('ticket') || '';
       const $ = id => document.getElementById(id);
-      const holidayCache = new Map();
-      const holidayLoaded = new Map();
+      const holidayYears = new Map();
+      const holidayByDate = new Map();
+      let legalUnknownYears = [];
       let rows = [];
       let marks = Object.create(null);
       let userId = '';
@@ -304,6 +397,9 @@
       let queryController = null;
       let pendingDates = new Set();
       let currentFailures = [];
+      let draftStart = '';
+      let draftEnd = '';
+      let calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
       function localDateString(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -348,49 +444,196 @@
         }
       }
 
+      function inclusiveDays(start, end) {
+        return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
+      }
+      function formatRange(start, end) {
+        const first = start.replaceAll('-', '.');
+        const last = end.replaceAll('-', '.');
+        return `${first} — ${start.slice(0, 4) === end.slice(0, 4) ? last.slice(5) : last}`;
+      }
+      function updateRangeDisplay() {
+        $('rangeValue').textContent = formatRange($('startDate').value, $('endDate').value);
+      }
+      function setActivePreset(name = '') {
+        document.querySelectorAll('.preset').forEach(button => {
+          const active = button.dataset.preset === name;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+      }
       function setPreset(name) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        let start;
-        if (name === 'month') start = new Date(today.getFullYear(), today.getMonth(), 1);
-        else if (name === 'two') start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-        else if (name === 'three') start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
-        else start = shiftDate(today, -179);
+        const start = name === 'year' ? new Date(today.getFullYear(), 0, 1) : shiftDate(today, -(MAX_QUERY_DAYS - 1));
         $('startDate').value = localDateString(start);
         $('endDate').value = localDateString(today);
-        document.querySelectorAll('.preset').forEach(button => button.classList.toggle('active', button.dataset.preset === name));
+        setActivePreset(name);
+        updateRangeDisplay();
+      }
+      function splitDateRange(start, end) {
+        const chunks = [];
+        const last = parseDate(end);
+        let cursor = parseDate(start);
+        while (cursor <= last) {
+          let chunkEnd = shiftDate(cursor, MAX_QUERY_DAYS - 1);
+          if (chunkEnd > last) chunkEnd = last;
+          chunks.push({ start: localDateString(cursor), end: localDateString(chunkEnd) });
+          cursor = shiftDate(chunkEnd, 1);
+        }
+        return chunks;
+      }
+      function visibleMonthCount() {
+        return window.matchMedia('(max-width: 760px)').matches ? 1 : 2;
+      }
+      function renderCalendar() {
+        const today = localDateString(new Date());
+        const currentMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+        const monthCount = visibleMonthCount();
+        const lastVisibleMonth = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + monthCount - 1, 1);
+        $('nextMonthButton').disabled = lastVisibleMonth >= currentMonth;
+        $('calendarMonths').innerHTML = Array.from({ length: monthCount }, (_, monthOffset) => {
+          const month = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + monthOffset, 1);
+          const year = month.getFullYear();
+          const monthIndex = month.getMonth();
+          const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+          const leadingBlanks = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+          const cells = Array.from({ length: leadingBlanks }, () => '<span class="calendar-blank" aria-hidden="true"></span>');
+          for (let day = 1; day <= daysInMonth; day += 1) {
+            const value = localDateString(new Date(year, monthIndex, day));
+            const classes = ['calendar-day'];
+            if (draftStart && draftEnd && value > draftStart && value < draftEnd) classes.push('in-range');
+            if (value === draftStart) classes.push('range-start');
+            if (value === draftEnd) classes.push('range-end');
+            if (value === today) classes.push('today');
+            const disabled = value > today;
+            const endpoint = value === draftStart || value === draftEnd;
+            cells.push(`<button type="button" class="${classes.join(' ')}" data-date="${value}" aria-label="${value}" aria-pressed="${endpoint}" ${value === today ? 'aria-current="date"' : ''} ${disabled ? 'disabled' : ''}>${day}</button>`);
+          }
+          return `<section class="calendar-month" aria-label="${year} 年 ${monthIndex + 1} 月">
+            <h3>${year} 年 ${monthIndex + 1} 月</h3>
+            <div class="calendar-weekdays" aria-hidden="true">${CALENDAR_WEEKDAYS.map(day => `<span>${day}</span>`).join('')}</div>
+            <div class="calendar-days">${cells.join('')}</div>
+          </section>`;
+        }).join('');
+        $('draftSummary').textContent = draftStart ? formatRange(draftStart, draftEnd || draftStart) : '选择起止日期';
+        $('dialogSelection').textContent = draftStart && draftEnd ? `共 ${inclusiveDays(draftStart, draftEnd)} 天` : '未选择完整范围';
+        $('selectionHint').textContent = !draftStart ? '先选开始日期，再选结束日期' : draftEnd ? '点击任意日期可重新选择' : '再选结束日期';
+        $('applyRangeButton').disabled = !draftStart || !draftEnd;
+      }
+      function openRangePicker() {
+        draftStart = $('startDate').value;
+        draftEnd = $('endDate').value;
+        const selectedEnd = parseDate(draftEnd || localDateString(new Date()));
+        calendarCursor = new Date(selectedEnd.getFullYear(), selectedEnd.getMonth() - (visibleMonthCount() - 1), 1);
+        renderCalendar();
+        $('dateDialog').showModal();
+        document.body.classList.add('dialog-open');
+      }
+      function closeRangePicker() {
+        $('dateDialog').close();
+        document.body.classList.remove('dialog-open');
+      }
+      function changeMonth(amount) {
+        calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + amount, 1);
+        renderCalendar();
+      }
+      function applyDateRange() {
+        if (!draftStart || !draftEnd) return;
+        $('startDate').value = draftStart;
+        $('endDate').value = draftEnd;
+        setActivePreset();
+        updateRangeDisplay();
+        closeRangePicker();
+        doQuery();
       }
 
-      async function loadHoliday(year) {
-        if (holidayCache.has(year)) return;
+      function isHolidayDay(day) {
+        return day && typeof day.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day.date) && typeof day.off === 'boolean';
+      }
+      function normalizeHolidayDays(data, legalKnown) {
+        return {
+          days: data.days.filter(isHolidayDay).map(day => ({
+            date: day.date,
+            name: String(day.name || ''),
+            off: day.off,
+            legal: legalKnown && day.off && day.legal === true,
+          })),
+          legalKnown,
+        };
+      }
+      function saveHolidayCache(year, entry) {
         try {
-          const data = await fetchJson(`${HOLIDAY_API}${year}/`, {}, 7000);
-          const days = Object.create(null);
-          if (Number(data.code) === 0 && data.holiday) {
-            for (const [key, value] of Object.entries(data.holiday)) {
-              days[key] = { name: value.name || '', holiday: value.holiday !== false, wage: Number(value.wage) || 1 };
-            }
-            holidayLoaded.set(year, true);
-          } else {
-            holidayLoaded.set(year, false);
-          }
-          holidayCache.set(year, days);
+          localStorage.setItem(`${HOLIDAY_CACHE_PREFIX}${year}`, JSON.stringify({ year, days: entry.days, legalKnown: entry.legalKnown }));
+        } catch { /* 隐私模式或存储空间不足时忽略 */ }
+      }
+      function readHolidayCache(year) {
+        try {
+          const raw = localStorage.getItem(`${HOLIDAY_CACHE_PREFIX}${year}`);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (Number(data?.year) !== year || !Array.isArray(data.days)) return null;
+          return { days: data.days.filter(isHolidayDay), legalKnown: data.legalKnown !== false };
         } catch {
-          holidayCache.set(year, Object.create(null));
-          holidayLoaded.set(year, false);
+          return null;
         }
+      }
+      function rememberHoliday(year, entry) {
+        holidayYears.set(year, entry);
+        for (const day of entry.days) holidayByDate.set(day.date, day);
+        saveHolidayCache(year, entry);
+      }
+
+      async function loadHoliday(year, signal) {
+        if (holidayYears.has(year)) return holidayYears.get(year);
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+
+        // 1. 随页面部署的本地数据，不依赖任何第三方服务。
+        try {
+          const data = await fetchJson(`${HOLIDAY_LOCAL}${year}.json`, { signal }, 7000);
+          if (Array.isArray(data?.days)) {
+            const entry = normalizeHolidayDays(data, true);
+            rememberHoliday(year, entry);
+            return entry;
+          }
+        } catch (error) {
+          if (signal?.aborted) throw error;
+        }
+
+        // 2. 上次成功加载的浏览器缓存，应对临时网络故障。
+        const cached = readHolidayCache(year);
+        if (cached) {
+          rememberHoliday(year, cached);
+          return cached;
+        }
+
+        // 3. 开源数据集 CDN，覆盖内置年份之外的年份。
+        for (const template of HOLIDAY_CDNS) {
+          try {
+            const data = await fetchJson(template.replace('{year}', year), { signal }, 7000);
+            if (Array.isArray(data?.days)) {
+              const days = data.days
+                .filter(day => day && /^\d{4}-\d{2}-\d{2}$/.test(String(day.date || '')) && typeof day.isOffDay === 'boolean')
+                .map(day => ({ date: day.date, name: String(day.name || ''), off: day.isOffDay, legal: false }));
+              const entry = { days, legalKnown: false };
+              rememberHoliday(year, entry);
+              return entry;
+            }
+          } catch (error) {
+            if (signal?.aborted) throw error;
+          }
+        }
+        return null;
       }
 
       function dayType(value) {
         const date = parseDate(value);
-        const year = String(date.getFullYear());
-        const key = value.slice(5);
-        const holiday = holidayCache.get(year)?.[key];
-        if (holiday && holiday.holiday) {
-          const triple = holiday.wage >= 3;
-          return { work: false, label: holiday.name || '法定节假日', tag: triple ? 'triple' : 'holiday', triple };
+        const info = holidayByDate.get(value);
+        if (info?.off) {
+          const triple = info.legal === true;
+          return { work: false, label: info.name || '法定节假日', tag: triple ? 'triple' : 'holiday', triple };
         }
-        if (holiday && !holiday.holiday) return { work: true, label: `${holiday.name || '调休'}（调休）`, tag: 'normal', triple: false };
+        if (info) return { work: true, label: `${info.name || '调休'}（调休）`, tag: 'normal', triple: false };
         const weekend = date.getDay() === 0 || date.getDay() === 6;
         return { work: !weekend, label: weekend ? '周末' : '工作日', tag: weekend ? 'weekend' : 'normal', triple: false };
       }
@@ -415,25 +658,50 @@
         return { list: Array.isArray(result.list) ? result.list : [], totalPage: Math.max(1, Math.min(100, Number(result.totalPage) || 1)) };
       }
 
+      async function fetchAttendanceRecords(start, end, signal) {
+        const chunks = splitDateRange(start, end);
+        const records = [];
+        for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex += 1) {
+          const chunk = chunks[chunkIndex];
+          let page = 1;
+          let totalPage = 1;
+          while (page <= totalPage) {
+            const chunkStatus = chunks.length > 1 ? `（${chunkIndex + 1}/${chunks.length} 段 · 第 ${page} 页）` : `（第 ${page} 页）`;
+            setStatus(`正在查询考勤记录${chunkStatus}…`);
+            const result = await fetchAttendancePage(chunk.start, chunk.end, page, signal);
+            records.push(...result.list);
+            totalPage = result.totalPage;
+            page += 1;
+          }
+        }
+        return records;
+      }
+
       async function loadMarks() {
         if (!userId || !queryRange) return false;
+        const range = { ...queryRange };
         $('syncBanner').className = 'sync-banner';
         $('syncText').textContent = '正在同步调休标记…';
         $('retrySyncButton').hidden = true;
         try {
-          const data = await fetchJson(`/api/marks?start=${queryRange.start}&end=${queryRange.end}`, { headers: { Authorization: `Bearer ${ticket}` } }, 20000);
-          if (!data || !data.marks || typeof data.marks !== 'object') throw new Error('invalid_response');
           const nextMarks = Object.create(null);
-          for (const [date, value] of Object.entries(data.marks)) {
-            if (value && typeof value.marked === 'boolean') nextMarks[date] = value.marked;
+          const chunks = splitDateRange(range.start, range.end).filter(chunk => rows.some(row => row.date >= chunk.start && row.date <= chunk.end));
+          for (const chunk of chunks) {
+            const data = await fetchJson(`/api/marks?start=${chunk.start}&end=${chunk.end}`, { headers: { Authorization: `Bearer ${ticket}` } }, 20000);
+            if (!data || !data.marks || typeof data.marks !== 'object') throw new Error('invalid_response');
+            for (const [date, value] of Object.entries(data.marks)) {
+              if (value && typeof value.marked === 'boolean') nextMarks[date] = value.marked;
+            }
           }
+          if (queryRange?.start !== range.start || queryRange?.end !== range.end) return false;
           marks = nextMarks;
           renderResults();
-          $('syncText').textContent = '调休标记已从云端同步';
+          $('syncText').textContent = '调休标记已同步';
           $('syncBanner').className = 'sync-banner';
           return true;
         } catch (error) {
-          $('syncText').textContent = error.status === 401 ? '考勤凭证无效或已过期，调休同步不可用。' : '调休标记暂时无法同步，考勤记录仍可查看。';
+          if (queryRange?.start !== range.start || queryRange?.end !== range.end) return false;
+          $('syncText').textContent = error.status === 401 ? '考勤凭证已过期，调休同步不可用。' : '调休标记暂时无法同步，考勤记录仍可查看。';
           $('syncBanner').className = 'sync-banner warning';
           $('retrySyncButton').hidden = false;
           return false;
@@ -441,12 +709,14 @@
       }
 
       async function toggleMark(date) {
-        if (!userId || pendingDates.has(date) || rows.some(row => row.date === date && row.type.triple)) return;
+        if (!userId || !queryRange || pendingDates.has(date) || rows.some(row => row.date === date && row.type.triple)) return;
+        const markRange = splitDateRange(queryRange.start, queryRange.end).find(range => date >= range.start && date <= range.end);
+        if (!markRange) return;
         const nextMarked = !marks[date];
         pendingDates.add(date);
         renderResults();
         try {
-          const data = await fetchJson(`/api/marks?start=${queryRange.start}&end=${queryRange.end}`, {
+          const data = await fetchJson(`/api/marks?start=${markRange.start}&end=${markRange.end}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ticket}` },
             body: JSON.stringify({ date, marked: nextMarked }),
@@ -491,11 +761,7 @@
         </tr>`).join('');
         const mobileItems = list.map(row => `<article class="mobile-item">
           <div class="mobile-top"><div class="date-cell">${escapeHtml(row.date)}<span class="weekday">${escapeHtml(row.weekday)}</span>${typeTag(row.type)}</div>${markButton(row, interactive)}</div>
-          <div class="mobile-times">
-            <div class="mobile-cell"><div class="mobile-label">最早内勤</div><div class="mobile-value time">${timeValue(row.earliest)}</div></div>
-            <div class="mobile-cell"><div class="mobile-label">最晚内勤</div><div class="mobile-value time">${timeValue(row.latest)}</div></div>
-          </div>
-          <div class="mobile-bottom"><span class="mobile-label">内勤工时</span><strong>${escapeHtml(row.workDur || '—')}</strong></div>
+          <div class="mobile-details"><span class="mobile-clock time">${timeValue(row.earliest)}<span class="empty-value"> — </span>${timeValue(row.latest)}</span><span class="mobile-duration">${escapeHtml(row.workDur || '—')}</span></div>
         </article>`).join('');
         return `<section class="group ${key}">
           <div class="group-heading"><h3 class="group-title"><span class="group-dot"></span>${title}</h3><span class="group-count">${list.length} 条记录</span></div>
@@ -531,8 +797,8 @@
         const end = $('endDate').value;
         if (!start || !end) return setStatus('请选择开始日期和结束日期。', 'error');
         if (start > end) return setStatus('开始日期不能晚于结束日期。', 'error');
-        const days = Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
-        if (days > 180) return setStatus(`查询范围不能超过 180 天，当前为 ${days} 天。`, 'error');
+        const days = inclusiveDays(start, end);
+        if (end > localDateString(new Date())) return setStatus('结束日期不能晚于今天。', 'error');
         queryController?.abort();
         const controller = new AbortController();
         queryController = controller;
@@ -545,8 +811,14 @@
           const endDate = parseDate(end);
           const years = [];
           for (let year = startDate.getFullYear(); year <= endDate.getFullYear(); year += 1) years.push(year);
-          await Promise.all(years.map(loadHoliday));
-          currentFailures = years.filter(year => !holidayLoaded.get(year));
+          const loadResults = await Promise.all(years.map(year => loadHoliday(year, controller.signal)));
+          currentFailures = years.filter((_, index) => !loadResults[index]);
+          if (currentFailures.length) {
+            throw new Error(`${currentFailures.join('、')} 年节假日数据加载失败，为避免误判已停止查询，请稍后重试。`);
+          }
+          legalUnknownYears = years.filter(year => holidayYears.get(year)?.legalKnown === false);
+          // 12 月的放假安排可能由下一年的国务院通知确定，补载相邻年份避免遗漏。
+          await loadHoliday(endDate.getFullYear() + 1, controller.signal).catch(() => null);
           const nonWorking = new Map();
           const endKey = new Date(Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()));
           for (const cursor = new Date(Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())); cursor <= endKey; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
@@ -554,16 +826,7 @@
             const type = dayType(key);
             if (!type.work) nonWorking.set(key, { ...type, weekday: WEEKDAYS[cursor.getUTCDay()] });
           }
-          const records = [];
-          let page = 1;
-          let totalPage = 1;
-          while (page <= totalPage) {
-            setStatus(`正在查询考勤记录（第 ${page} 页）…`);
-            const result = await fetchAttendancePage(start, end, page, controller.signal);
-            records.push(...result.list);
-            totalPage = result.totalPage;
-            page += 1;
-          }
+          const records = await fetchAttendanceRecords(start, end, controller.signal);
           const identity = records.find(record => typeof record.oid === 'string' && USER_ID.test(record.oid))?.oid || '';
           const nextRows = [];
           const seen = new Set();
@@ -589,10 +852,12 @@
           queryRange = { start, end };
           marks = Object.create(null);
           renderResults();
-          $('rangeText').textContent = `${start} 至 ${end} · 最多查询 180 天`;
-          $('holidayStatus').textContent = currentFailures.length ? '节假日数据不完整' : '节假日数据已接入';
-          $('holidayWarning').hidden = !currentFailures.length;
-          $('holidayWarning').textContent = `${currentFailures.join('、')} 年节假日数据加载失败，法定节假日可能遗漏，当前仅按周末判断。`;
+          $('rangeText').textContent = `${start} 至 ${end} · 共 ${days} 天`;
+          $('holidayStatus').textContent = '节假日数据已接入';
+          $('holidayWarning').hidden = !legalUnknownYears.length;
+          $('holidayWarning').textContent = legalUnknownYears.length
+            ? `${legalUnknownYears.join('、')} 年使用在线节假日数据，三倍工资标记暂不可用；非工作日判断不受影响。`
+            : '';
           $('results').hidden = false;
           setStatus(`查询完成，共找到 ${rows.length} 条非工作日打卡记录。`, 'success');
           if (identity) await loadMarks();
@@ -610,7 +875,7 @@
           if (queryController === controller) {
             queryController = null;
             $('queryButton').disabled = false;
-            $('queryButton').textContent = '查询记录';
+            $('queryButton').textContent = '查询';
           }
         }
       }
@@ -630,9 +895,33 @@
 
       $('queryButton').addEventListener('click', doQuery);
       $('shareButton').addEventListener('click', copyShareLink);
-      $('retrySyncButton').addEventListener('click', loadMarks);
-      $('startDate').addEventListener('change', () => document.querySelectorAll('.preset').forEach(button => button.classList.remove('active')));
-      $('endDate').addEventListener('change', () => document.querySelectorAll('.preset').forEach(button => button.classList.remove('active')));
+      $('retrySyncButton').addEventListener('click', () => loadMarks());
+      $('rangeButton').addEventListener('click', openRangePicker);
+      $('closeDialogButton').addEventListener('click', closeRangePicker);
+      $('previousMonthButton').addEventListener('click', () => changeMonth(-1));
+      $('nextMonthButton').addEventListener('click', () => changeMonth(1));
+      $('applyRangeButton').addEventListener('click', applyDateRange);
+      $('calendarMonths').addEventListener('click', event => {
+        const button = event.target.closest('[data-date]');
+        if (!button || button.disabled) return;
+        const value = button.dataset.date;
+        if (!draftStart || draftEnd || value < draftStart) {
+          draftStart = value;
+          draftEnd = '';
+        } else {
+          draftEnd = value;
+        }
+        renderCalendar();
+      });
+      $('dateDialog').addEventListener('close', () => document.body.classList.remove('dialog-open'));
+      $('dateDialog').addEventListener('click', event => {
+        if (event.target !== $('dateDialog')) return;
+        const rect = $('dateDialog').getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeRangePicker();
+      });
+      window.addEventListener('resize', () => {
+        if ($('dateDialog').open) renderCalendar();
+      });
       document.querySelectorAll('.preset').forEach(button => button.addEventListener('click', () => { setPreset(button.dataset.preset); doQuery(); }));
       $('groups').addEventListener('click', event => {
         const button = event.target.closest('[data-mark]');

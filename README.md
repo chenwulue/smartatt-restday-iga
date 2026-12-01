@@ -2,11 +2,11 @@
 
 一个单页考勤查询工具：查询周末、法定节假日等非工作日的打卡记录，统计内勤工时，并跨设备同步调休标记。
 
-项目使用原生 HTML / CSS / JavaScript，无需前端框架。考勤数据来自云之家，节假日数据来自 Timor API，调休标记通过 **Cloudflare Pages Functions + D1** 同步，不依赖 Supabase 或 IGA。
+项目使用原生 HTML / CSS / JavaScript，无需前端框架。考勤数据来自云之家；节假日数据内置在 `public/holidays/`（源自国务院办公厅放假通知，含法定节假日三倍工资标记），加载失败时依次回退浏览器缓存和开源数据集 CDN；调休标记通过 **Cloudflare Pages Functions + D1** 同步，不依赖 Supabase 或 IGA。
 
 ## 功能
 
-- 查询本月、近 2 个月、近 3 个月或近 180 天的记录。
+- 默认查询近 180 天，支持今年及自定义起止日期；超过 180 天自动分段查询并合并结果。
 - 自动识别周末、法定节假日和调休工作日。
 - 展示最早 / 最晚内勤时间、内勤工时及非工作日打卡天数。
 - 支持待处理、已调休、三倍工资分组。
@@ -25,7 +25,9 @@
 ├── migrations/
 │   └── 0001_create_attendance_marks.sql
 ├── public/
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── holidays/                          # 内置节假日数据，每年一个 JSON
+│       └── 2026.json
 ├── scripts/
 │   └── build.mjs                      # 生成 dist 静态产物
 ├── wrangler.toml                      # Cloudflare 项目与 D1 配置
@@ -146,12 +148,35 @@ window.location.replace(`${baseUrl}#ticket=${encodeURIComponent(ticket)}`);
 
 D1 表中的字段使用下划线命名：`user_id`、`mark_date`、`updated_at`，并对 `(user_id, mark_date)` 建立唯一约束。
 
-- 单次查询范围最多 180 天。
+- 单次考勤及标记请求范围最多 180 天；更长范围由前端拆成连续分段后查询。
 - 身份校验结果只在函数实例内缓存 5 分钟，用于减少重复验证。
 - 函数返回 `Cache-Control: no-store`，错误信息不暴露内部凭证。
 - 原有 IGA 中的标记不会自动迁移到 D1；切换后从新的 Cloudflare 数据库读写。
 
 **注意：** 页面和云之家 API 使用浏览器跨域请求，依赖对方允许当前部署域名访问。更换域名后，需要确认云之家接口的跨域策略；如遇 CORS 错误，应通过服务端代理考勤请求，而不是关闭浏览器安全限制。
+
+## 节假日数据
+
+页面按以下顺序加载每一年的节假日安排，任一步成功即停止：
+
+1. 同源内置文件 `/holidays/{年份}.json`：随部署一起发布，不依赖任何第三方服务。
+2. 浏览器缓存：上次成功加载的数据，用于应对临时网络故障。
+3. 开源数据集 `NateScarlet/holiday-cn` 的 jsDelivr / Fastly / GitHub 源。
+
+内置数据合并了国务院办公厅放假通知（放假与调休日期）和法定节假日标记（三倍工资日期），覆盖 2020–2027 年。在线回退数据只包含放假与调休，无法识别三倍工资，页面会明确提示。
+
+如果所有来源都失败，页面会中止查询并报错，不会再用“仅按周末判断”输出可能错误的结果。
+
+新增年份时生成 `public/holidays/{年份}.json`，数据取自：
+
+- `https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/{年份}.json`（`name` / `date` / `isOffDay`）
+- `https://api.apihubs.cn/holiday/get?field=date,holiday_legal&holiday_legal=1&year={年份}&size=40`（法定节假日日期，匿名访问可能触发限流）
+
+文件格式为：
+
+```json
+{"year":2026,"days":[{"date":"2026-01-01","name":"元旦","off":true,"legal":true},{"date":"2026-01-04","name":"元旦","off":false,"legal":false}]}
+```
 
 ## 常见问题
 
